@@ -1,0 +1,18 @@
+import {
+  MultiAppPageHostProvider,
+  type MultiAppPageHost,
+} from '@nocobase/app-plugin-multi-app/client';
+import type { PropsWithChildren, ReactElement } from 'react';
+import { useAncestorSearch } from './routing/route-context.js';
+import { usePageLeave } from './routing/route-leave-boundary.js';
+
+const host: MultiAppPageHost = { useAncestorSearch, usePageLeave };
+
+/** Share the shell's filter history and leave guard with plugin-owned business pages. */
+export function MultiAppShellIntegration({
+  children,
+}: PropsWithChildren): ReactElement {
+  return (
+    <MultiAppPageHostProvider value={host}>{children}</MultiAppPageHostProvider>
+  );
+}

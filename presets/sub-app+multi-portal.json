@@ -1,0 +1,85 @@
+{
+  "format": 1,
+  "files": {
+    "README.MD": {
+      "before": "7703919b5f7bcc7875dab5831a786539d92a8e25f19fb601a40b0861924ddb27",
+      "after": "eabe251e68caa5d9cd466f18f01bb954e5be31de759f107d574b84d15db47dd8"
+    },
+    "client/layouts/components/user-menu.tsx": {
+      "before": "8354f5e648cbde1877c570ab056a5540de2a6579fab8401e2133572f2a05fc9d",
+      "after": "696f1f468af90c82be7208c6aeec5f0bd9cf78d1cf6ca0ded239baa03dd06bc3"
+    },
+    "client/locales/system/en-US.ts": {
+      "before": "b508677411f40cf61a80c25da496045fecd5fb0fcf2a6368092eaa457e7572fa",
+      "after": "e163b778c01e0b8f03763c2497081d84bd60df7f086c98df3b18e7c880be2d10"
+    },
+    "client/locales/system/zh-CN.ts": {
+      "before": "cc1b06c6c9c5d502641f8316c79521b8c260d7692585ca97195672b6964f02a5",
+      "after": "05bc4e92c57843fe52ed6577d04cee23cbe5e023bb7fa15046d3fca2f158e5d8"
+    },
+    "client/pages/auth/platform-login.tsx": {
+      "before": null,
+      "after": "05a847112b82ff9bcc1dcbd2cdf4f6d56aa5b5a95bf104335088089d7d43db76"
+    },
+    "client/plugins.ts": {
+      "before": "7f9b66d81f155a4dbcf7b8bbde3b1ef0386ccf7714ba9c15c00170c07ed1fe76",
+      "after": "5d443ce27d8e933440f4fb9681890985271c2880a6b8548b391030736634cc3e"
+    },
+    "client/routes.ts": {
+      "before": "f11357846d651228c7f63587cfb9ba91d07960802d62a6807dbd65a6236133f5",
+      "after": "7f2f422482a2eac158bdcf4ab26a010193a33bbf76fcb23d9109e3f2cf027d7b"
+    },
+    "client/styles.css": {
+      "before": "856d9b76d9756224b4fa4983202cd811d1476d9f80c6c7a4a3ec53ce2a682f8f",
+      "after": "7de6a34dd8428f48caf2b42f6dd8cc2bcf1988ccaee81c63ad386f1d293c9a2f"
+    },
+    "server/config/auth.ts": {
+      "before": "4258419e000ff6895c756e8de60dcacd9cd026cc371834afce54e141020e7568",
+      "after": "9d5d53e42c87b6e6c19f0b76b2d63fcbf8400d7fdb5b9d04133c636ec321a99c"
+    },
+    "server/config/index.ts": {
+      "before": "16aa21991df5430973f0e66efd0ccc17f9ea534147f18cff2b875e6f0645fdd9",
+      "after": "2e7c5a174e8c0ec42f3e0b8087c6c210b567ae5fa8d4e5b0aa41c06034668563"
+    },
+    "server/config/local-auth.ts": {
+      "before": null,
+      "after": "4258419e000ff6895c756e8de60dcacd9cd026cc371834afce54e141020e7568"
+    },
+    "server/config/platform.ts": {
+      "before": null,
+      "after": "10630732edc604345e767dd97e11efe165c51f7b1a86d152f829ce945a8252c8"
+    },
+    "server/config/system.ts": {
+      "before": null,
+      "after": "16aa21991df5430973f0e66efd0ccc17f9ea534147f18cff2b875e6f0645fdd9"
+    },
+    "server/plugins.ts": {
+      "before": "1340d963ff8b6c63cd131c598cc467125d473dfdfd97f32cc6a3adc00f335c14",
+      "after": "7d7f679f4e1e0fb5e031ad6b8b888d393c293877db1131cc37c21acc9b5bbdd3"
+    },
+    "tests/client/platform-login.test.tsx": {
+      "before": null,
+      "after": "d42b4be2adc76af867f300b355b5260a47f5129b1bf563261c0ab252ee31c672"
+    },
+    "tests/server/app-server.test.ts": {
+      "before": "f58fe43788acb5fdf08c4dad43884b1ce6d5842bf20cad8e996d0123b550286e",
+      "after": "fc0c0a747e146e8e2e1390000b3f92a178f6181a0e6dd88be128022e833cc037"
+    },
+    "tests/server/auth-email-config.test.ts": {
+      "before": "7875e9a3173c6b2fae85684849412ea98e998d9fda17fe498a21af71cb182e83",
+      "after": "bcc4dc646146c06d1c9dcd6ba5cbeadcf852d41716f8473535d3a2fa8e33e927"
+    },
+    "tests/server/platform-integration.test.ts": {
+      "before": null,
+      "after": "dcb0dcd04cd2aed01ed5c3789bc58747a8eae79e6d5070ac7ecc31d0a636eeda"
+    }
+  },
+  "dependencies": {
+    "@nocobase/app-plugin-platform-sso": "0.1.0-beta.6",
+    "@nocobase/app-plugin-multi-portal": "0.1.0-beta.8"
+  },
+  "devDependencies": {
+    "@nocobase/deploy-cli": "0.1.0-beta.3",
+    "@nocobase/create-portal": "0.1.0-beta.9"
+  }
+}

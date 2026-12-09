@@ -1,0 +1,40 @@
+import {
+  defineAppRoutes,
+  type AppClientRouteContribution,
+} from '@nocobase/app-client/plugins';
+import { createApplicationRoutes as createSystemRoutes } from './routes-before-main.js';
+
+import { LayoutGrid } from 'lucide-react';
+
+const mainPages = defineAppRoutes([
+  {
+    name: 'multiAppWorkbench',
+    path: '/my-apps',
+    auth: 'required',
+    authz: 'skip',
+    navigation: {
+      title: 'multiApp.myApps',
+      icon: LayoutGrid,
+    },
+    componentLoader: () =>
+      import('@nocobase/app-plugin-multi-app/client/workbench'),
+  },
+  {
+    name: 'multiAppWorkbenchRedirect',
+    path: '/multi-app/workbench',
+    auth: 'required',
+    authz: 'skip',
+    componentLoader: () => import('./pages/my-apps-redirect.js'),
+  },
+  {
+    name: 'identityLogin',
+    path: '/identity/login',
+    auth: 'required',
+    authz: 'skip',
+    componentLoader: () => import('./pages/identity-login.js'),
+  },
+]);
+export function createApplicationRoutes(): readonly AppClientRouteContribution[] {
+  return [...createSystemRoutes(), mainPages];
+}
+export default createApplicationRoutes();

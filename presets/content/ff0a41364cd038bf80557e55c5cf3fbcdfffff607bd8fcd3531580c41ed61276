@@ -1,0 +1,3 @@
+import { withMultiAppPermissions } from '@nocobase/app-plugin-multi-app/client';
+import { permissionWorkspaceSelection as system } from './system-permissions.js';
+export const permissionWorkspaceSelection = withMultiAppPermissions(system);

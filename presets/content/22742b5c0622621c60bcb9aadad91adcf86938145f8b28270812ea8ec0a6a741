@@ -1,0 +1,28 @@
+import { beforeEach } from 'vitest';
+
+// jsdom has no media-query API. The shared responsive hook needs the browser-shaped
+// listener surface; viewport geometry and breakpoint transitions are checked in the browser.
+beforeEach(() => {
+  if (typeof window.matchMedia === 'function') return;
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (media: string) => ({
+      media,
+      matches:
+        /width/.test(media) &&
+        [...media.matchAll(/(min|max)-width:\s*(\d+)px/g)].every(
+          ([, kind, width]) =>
+            kind === 'min'
+              ? window.innerWidth >= Number(width)
+              : window.innerWidth <= Number(width),
+        ),
+      onchange: null,
+      addListener() {},
+      removeListener() {},
+      addEventListener() {},
+      removeEventListener() {},
+      dispatchEvent: () => true,
+    }),
+  });
+});

@@ -1,0 +1,3 @@
+import { defineSsoConfig } from '@nocobase/app-plugin-identity-provider/server';
+
+export default defineSsoConfig();

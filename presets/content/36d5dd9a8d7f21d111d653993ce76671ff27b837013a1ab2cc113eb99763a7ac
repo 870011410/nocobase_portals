@@ -1,0 +1,13 @@
+import { defineClientReactProviders } from '@nocobase/app-client/plugins';
+import { MultiAppShellIntegration } from './multi-app-page-host.js';
+import system from './system-react-providers.js';
+
+export const reactProviders = defineClientReactProviders([
+  {
+    component: MultiAppShellIntegration,
+    layer: 'application',
+    name: 'multiAppShell',
+  },
+  ...system,
+]);
+export default reactProviders;

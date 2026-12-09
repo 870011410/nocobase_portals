@@ -1,0 +1,5 @@
+import { withPlatformAuth } from '@nocobase/app-plugin-platform-sso/server/host-auth';
+import localAuth from './local-auth.js';
+import { emailAdmission } from './platform.js';
+
+export default withPlatformAuth(localAuth, emailAdmission);

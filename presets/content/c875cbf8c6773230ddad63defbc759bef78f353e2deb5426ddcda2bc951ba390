@@ -1,0 +1,1 @@
+export { DeploymentKeyScopesProvider as default } from '@nocobase/app-plugin-multi-app/server/main';

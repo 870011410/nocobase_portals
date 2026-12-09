@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "files": {
+    "client/plugins.ts": {
+      "before": "7f9b66d81f155a4dbcf7b8bbde3b1ef0386ccf7714ba9c15c00170c07ed1fe76",
+      "after": "027cdc82d7d63e8bebcc737451cbd0330984ef1ea80db46512d01314be22e005"
+    },
+    "server/plugins.ts": {
+      "before": "1340d963ff8b6c63cd131c598cc467125d473dfdfd97f32cc6a3adc00f335c14",
+      "after": "402dfb7bb8927b4f1f115494918fa04ef0b71e4c8e610eeaff843aad9154d51f"
+    }
+  },
+  "dependencies": {
+    "@nocobase/app-plugin-multi-portal": "0.1.0-beta.8"
+  },
+  "devDependencies": {
+    "@nocobase/create-portal": "0.1.0-beta.9"
+  }
+}

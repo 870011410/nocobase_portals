@@ -1,0 +1,3 @@
+import { withIdentityProviderAuth } from '@nocobase/app-plugin-identity-provider/server/host-auth';
+import localAuth from './local-auth.js';
+export default withIdentityProviderAuth(localAuth);

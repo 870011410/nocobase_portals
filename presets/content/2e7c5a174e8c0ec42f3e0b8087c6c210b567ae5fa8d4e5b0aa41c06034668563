@@ -1,0 +1,20 @@
+import { defaultAppConfigs } from '@nocobase/app-server/config';
+import type { AppRuntimeContext } from '@nocobase/app-server/runtime';
+import system from './system.js';
+import platform from './platform.js';
+
+const extension = defaultAppConfigs({ platform });
+const defaultConfigs = Object.assign(
+  (runtime: AppRuntimeContext) => ({
+    ...system(runtime),
+    ...extension(runtime),
+  }),
+  {
+    sections: new Map([
+      ...(system.sections ?? []),
+      ...(extension.sections ?? []),
+    ]),
+  },
+);
+
+export default defaultConfigs;

@@ -1,0 +1,64 @@
+import { randomBytes } from 'node:crypto';
+import { expect } from 'vitest';
+import { createAppTest } from '@nocobase/app-testing/server';
+import {
+  DEFAULT_ADMIN_CREDENTIALS,
+  signIn,
+} from '@nocobase/app-plugin-authentication/testing';
+import { deploymentServiceToken } from '@nocobase/app-plugin-deployment/server';
+import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
+import { createStandaloneServer } from '../../server/standalone.js';
+
+const test = createAppTest({
+  createServer: createStandaloneServer,
+  connections: ['main'],
+  config: {
+    app: { publicOrigin: 'https://platform.example' },
+    auth: { trustedOrigins: ['https://platform.example'] },
+    secrets: {
+      keys: [{ version: 1, key: randomBytes(32).toString('base64') }],
+    },
+    users: { initialAdmin: DEFAULT_ADMIN_CREDENTIALS },
+  },
+});
+
+test('initializes a usable platform with a disabled configured node and no sample applications or identity grants', async ({
+  app,
+  testApp,
+  request,
+  connection,
+}) => {
+  expect((await request('/multiApp/myApps')).status).toBe(401);
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  expect(app.config.get('deployment.nodes.local.enabled')).toBe(false);
+  expect(app.config.get('sso.insecureRedirectOrigins')).toEqual([]);
+  const deployment = app.container.resolve(deploymentServiceToken);
+  const caller = app.container
+    .resolve(authorizationToken)
+    .for({ principal: { type: 'user', id: admin.user.id } });
+  expect(
+    (await deployment.list(caller, 'nodes', { page: 1, pageSize: 20 })).data,
+  ).toMatchObject([{ id: 'local', ready: false }]);
+  for (const collection of [
+    'dplPackages',
+    'dplVersions',
+    'dplInstances',
+    'dplDeployments',
+    'mamApplicationAccess',
+    'platformClients',
+  ]) {
+    expect(await connection.repository(collection).count()).toBe(0);
+  }
+  for (const endpoint of [
+    '/multiApp/myApps',
+    '/deployment/packages',
+    '/deployment/instances',
+    '/deployment/deployments',
+    '/multiApp/applications',
+  ]) {
+    const response = await admin.fetch(endpoint);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ data: [] });
+  }
+  expect((await admin.fetch('/swagger')).status).toBe(200);
+});

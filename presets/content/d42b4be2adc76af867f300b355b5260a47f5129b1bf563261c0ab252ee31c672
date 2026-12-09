@@ -1,0 +1,70 @@
+import platformSso from '@nocobase/app-plugin-platform-sso/client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createAppClientConfig } from '@nocobase/app-client';
+import { renderWithApp } from '@nocobase/app-testing/client';
+import { screen, waitFor } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import LoginPage from '../../client/pages/auth/platform-login.js';
+import enUS from '../../client/locales/en-US.js';
+import metadata from '../../package.json' with { type: 'json' };
+
+const loader = platformSso().locales?.['en-US'];
+if (typeof loader !== 'function')
+  throw new Error('Platform SSO must provide English translations.');
+const ssoLocale = await loader();
+const replace = vi.fn();
+vi.mock('@nocobase/app-plugin-authentication/client/actions', () => ({
+  usePasswordLogin: () => ({ isPending: false, submit: vi.fn() }),
+}));
+vi.mock('@nocobase/app-plugin-authentication/client', () => ({
+  useSignUpAvailable: () => false,
+  usePasswordResetCapability: () => ({
+    data: { passwordResetAvailable: false },
+  }),
+}));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  replace.mockClear();
+});
+
+it.each([
+  { route: '/login', enabled: false, platform: false },
+  { route: '/login?auth=local', enabled: true, platform: false },
+  { route: '/login', enabled: true, platform: true },
+])(
+  'selects the intended login for $route with SSO=$enabled',
+  async ({ route, enabled, platform }) => {
+    vi.stubGlobal('location', { ...window.location, replace });
+    await renderWithApp(
+      <QueryClientProvider client={new QueryClient()}>
+        <LoginPage />
+      </QueryClientProvider>,
+      {
+        route,
+        namespace: metadata.name,
+        namespaces: {
+          [metadata.name]: enUS,
+          '@nocobase/app-plugin-platform-sso':
+            'default' in ssoLocale ? ssoLocale.default : ssoLocale,
+        },
+        services: (app) => {
+          Object.defineProperty(app, 'config', {
+            value: createAppClientConfig({
+              rawConfig: { app: { title: 'Child' } },
+              rawPublicConfig: {
+                platform: { url: '/main/', sso: { enabled } },
+              },
+            }),
+          });
+        },
+      },
+    );
+    if (platform) {
+      await waitFor(() => expect(replace).toHaveBeenCalledOnce());
+      expect(screen.queryByLabelText('Username or email')).toBeNull();
+    } else {
+      expect(screen.getByLabelText('Username or email')).toBeVisible();
+      expect(replace).not.toHaveBeenCalled();
+    }
+  },
+);

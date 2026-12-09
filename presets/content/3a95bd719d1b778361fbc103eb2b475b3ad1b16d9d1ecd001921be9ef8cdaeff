@@ -1,0 +1,2 @@
+import { defineClientRouteComponentOverrides } from '@nocobase/app-client/plugins';
+export default defineClientRouteComponentOverrides([]);

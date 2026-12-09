@@ -1,0 +1,18 @@
+# Deployment delivery acceptance
+
+Use a new isolated Main database/storage and compatible independently built child archives. Never use production state or bypass the legacy compatibility guard. Record source SHAs, framework pointer, OS/CPU/libc/Node, archive digests, resource IDs and outcomes without credentials.
+
+1. Build Main, verify its checked local Host/environment, and restart it. The environment and ownership marker must remain stable; Host logs, control state and volumes stay under `storage/deployment`.
+2. Build a fresh child template. Verify the development-only deploy CLI and registered runtime Platform SSO plugin. Verify Skill sync, help discovery, local login and the production archive's exclusion of development tools, configuration and data.
+3. In the child, run `pnpm nocobase deploy init` and inspect `deploy.yml` (`version: 1`). Verify `deploy artifact upload` publishes a version without any instance, creating the application on its first upload.
+4. Run `deploy instance plan` and `deploy instance create --plan <planId> --yes --wait` against Main, track the durable record and actual Host health. Verify immutable version publication and that re-running after a lost response reports the original operation instead of submitting again.
+5. Add explicit members in Main. Verify real native SSO entry, denied nonmember access and child business permissions; Main administration alone grants no membership.
+6. Deploy another instance from the same artifact. Compare distinct application IDs, generated secrets, database/files and memberships.
+7. Upgrade with backup acknowledgment, retaining a synthetic record/file and existing membership/session. Record embedded build version separately from the published version label. An upgrade failure must not claim an old healthy runtime is unavailable. Database migration rollback needs its own scenario; code rollback alone does not restore data.
+8. Stop/start, disable/re-enable platform access, detach/reattach and revoke a member. Verify the distinctions: runtime stop preserves membership, platform disable preserves runtime, detach revokes credentials/members, reattachment needs fresh credentials and grants, and revoked sessions fail subsequent checks.
+9. Exercise protected approval by a second operator, cancellation before execution, stale revision, interrupted recovery, scoped API keys and credential revocation. These must use real permission contexts; do not grant broad access to make tests pass.
+10. Remove with data retained, then test explicit purge separately. Inject failures before revocation/removal/finalization and confirm durable recovery. Verify old Main configuration, tables and directories are refused without mutation.
+11. Exercise package publication, instance details/history/logs, platform members and My Apps in the browser at desktop and phone widths, in light/dark and English/Chinese. Record unavailable device keyboard/safe-area checks honestly.
+12. Verify the independently installed released packages before updating website-v3. Workspace source tests are not evidence that the registry or generated project works.
+
+Main ships no CLI of its own. The project-local CLI's recovery receipts are under `storage/deployment/<instance key>`; preserve them after uncertain outcomes.

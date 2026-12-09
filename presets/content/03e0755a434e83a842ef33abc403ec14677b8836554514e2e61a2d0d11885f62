@@ -1,0 +1,76 @@
+import deployment from '@nocobase/app-plugin-deployment/client/plugin';
+import {
+  PageBreadcrumbProvider,
+  usePageBreadcrumb,
+} from '@nocobase/app-client';
+import { resolveAppClientContributions } from '@nocobase/app-client/plugins';
+import multiApp from '@nocobase/app-plugin-multi-app/client';
+import { renderWithApp } from '@nocobase/app-testing/client';
+import { screen, within } from '@testing-library/react';
+import { expect, it } from 'vitest';
+import shellRoutes from '../../client/pages/settings/shell-routes.js';
+import { Breadcrumbs } from '../../client/components/breadcrumbs.js';
+import { RouteTreeProvider } from '../../client/routing/route-context.js';
+import enUS from '../../client/locales/en-US.js';
+import zhCN from '../../client/locales/zh-CN.js';
+
+const namespace = 'preview-main';
+const namespaces = {
+  [namespace]: {
+    'en-US': async () => ({ default: enUS }),
+    'zh-CN': async () => ({ default: zhCN }),
+  },
+};
+const plugin = multiApp();
+const { routes } = resolveAppClientContributions([
+  { ...deployment(), source: 'plugin' },
+  { packageName: namespace, source: 'application', routes: [shellRoutes] },
+  {
+    packageName: plugin.packageName,
+    source: 'plugin',
+    routes: plugin.routes,
+  },
+]);
+
+function DeclaredDetail() {
+  usePageBreadcrumb([
+    { label: 'Application instances', to: '/settings/deployment/instances' },
+    { label: 'Child' },
+  ]);
+  return <Breadcrumbs />;
+}
+
+it.each([
+  ['/settings/deployment/instances', false, 'Application instances'],
+  ['/settings/deployment/instances/child/overview', true, 'Child'],
+  ['/settings/platform/applications', false, 'Application access'],
+])(
+  'adds settings ancestry and an authorized mobile return at %s',
+  async (route, detail, title) => {
+    await renderWithApp(
+      <RouteTreeProvider routes={routes}>
+        <PageBreadcrumbProvider>
+          {detail ? <DeclaredDetail /> : <Breadcrumbs />}
+        </PageBreadcrumbProvider>
+      </RouteTreeProvider>,
+      {
+        namespace,
+        namespaces,
+        route: String(route),
+        plugins: [deployment(), plugin],
+      },
+    );
+    const breadcrumb = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(
+      within(breadcrumb).getByRole('link', { name: 'System settings' }),
+    ).toHaveAttribute('href', '/settings');
+    expect(within(breadcrumb).getByText(String(title))).toBeInTheDocument();
+    const parent = detail ? 'Application instances' : 'System settings';
+    expect(
+      within(breadcrumb).getByRole('link', { name: `Back to ${parent}` }),
+    ).toHaveAttribute(
+      'href',
+      detail ? '/settings/deployment/instances' : '/settings',
+    );
+  },
+);

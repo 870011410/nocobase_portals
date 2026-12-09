@@ -1,0 +1,11 @@
+import { PlatformLogin } from '@nocobase/app-plugin-platform-sso/client';
+import { useTranslation } from '@nocobase/i18n/client';
+import type { ReactElement } from 'react';
+import LocalLoginPage from './login.js';
+
+export { LocalLoginPage };
+
+export default function LoginPage(): ReactElement {
+  const { t } = useTranslation();
+  return <PlatformLogin name={t('app.title')} local={<LocalLoginPage />} />;
+}

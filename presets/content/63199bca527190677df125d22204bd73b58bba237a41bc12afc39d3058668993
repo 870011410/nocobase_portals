@@ -1,0 +1,37 @@
+import { renderWithApp, answerApi } from '@nocobase/app-testing/client';
+import { apiClientToken } from '@nocobase/app-client';
+import {
+  AuthorizationClient,
+  authorizationClientToken,
+} from '@nocobase/app-plugin-authorization/client';
+import { IdentityAccess } from '@nocobase/app-plugin-identity-provider/client';
+import identityPlugin from '@nocobase/app-plugin-identity-provider/client';
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+it('retains enrollment without requesting or managing application members', async () => {
+  const enroll = vi.fn(async () => {});
+  const calls: string[] = [];
+  await renderWithApp(<IdentityAccess enroll={enroll} />, {
+    plugins: [identityPlugin()],
+    services(app) {
+      app.container.singleton(
+        authorizationClientToken,
+        (r) => new AuthorizationClient(r.resolve(apiClientToken)),
+      );
+    },
+    fetch: answerApi(({ path }) => {
+      calls.push(path);
+      return { data: { unrestricted: true, permissions: [] } };
+    }),
+  });
+  const button = await screen.findByRole('button');
+  await userEvent.click(button);
+  expect(enroll).toHaveBeenCalledOnce();
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  expect(
+    calls.some(
+      (path) => path.includes('/members') || path.includes('/management/users'),
+    ),
+  ).toBe(false);
+});

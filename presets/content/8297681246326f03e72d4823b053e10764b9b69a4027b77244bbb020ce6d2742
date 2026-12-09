@@ -1,0 +1,42 @@
+import { expect } from 'vitest';
+import { createAppTest } from '@nocobase/app-testing/server';
+import {
+  DEFAULT_ADMIN_CREDENTIALS,
+  signIn,
+} from '@nocobase/app-plugin-authentication/testing';
+import {
+  findApiDocumentSchemaProblems,
+  findUndeclaredApiRoutes,
+} from '@nocobase/app-server/router';
+import { createStandaloneServer } from '../../server/standalone.js';
+
+const test = createAppTest({
+  createServer: createStandaloneServer,
+  connections: ['main'],
+  config: {
+    app: { publicOrigin: 'http://localhost' },
+    auth: {
+      secret: 'main-cli-test-secret-at-least-32-characters',
+      trustedOrigins: ['http://localhost'],
+    },
+    users: { initialAdmin: DEFAULT_ADMIN_CREDENTIALS },
+    deployment: { nodes: { local: { enabled: false } } },
+  },
+});
+
+test('Main serves the runtime installer and requires authentication for packages and management', async ({
+  app,
+  testApp,
+  request,
+}) => {
+  expect((await request('/cli/distribution')).status).toBe(404);
+  expect((await request('/agents/dist/installScript')).status).toBe(200);
+  expect((await request('/agents/dist/manifest')).status).toBe(401);
+  expect((await request('/multiApp/templates')).status).toBe(401);
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const response = await admin.fetch('/swagger');
+  const document = await response.json();
+  expect(response.status).toBe(200);
+  expect(findUndeclaredApiRoutes(app)).toEqual([]);
+  expect(findApiDocumentSchemaProblems(document)).toEqual([]);
+});

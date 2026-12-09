@@ -1,0 +1,278 @@
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, expect, test, vi } from 'vitest';
+import { stringify } from 'yaml';
+import { resolveStandaloneAppRuntime } from '@nocobase/app-server/node';
+import runtime from '../../server/runtime.js';
+import { configuredNodes } from '../../server/config/deployment.js';
+import type { MainDeploymentConfig } from '../../server/config/deployment.js';
+const directories: string[] = [];
+afterEach(async () => {
+  vi.unstubAllEnvs();
+  await Promise.all(
+    directories
+      .splice(0)
+      .map((dir) => rm(dir, { recursive: true, force: true })),
+  );
+});
+const host = (port: number | undefined, directory: string) => ({
+  name: directory,
+  type: 'local',
+  enabled: true,
+  host: '0.0.0.0',
+  port,
+  directory,
+});
+async function load(
+  deployment: object,
+  drive?: object,
+  server?: object,
+  env: Record<string, string> = {},
+) {
+  vi.stubEnv('APP_DEPLOYMENT_NODE_ENABLED', undefined);
+  vi.stubEnv('APP_DEPLOYMENT_NODE_PORT', undefined);
+  const root = await mkdtemp(path.join(os.tmpdir(), 'main-host-config-'));
+  directories.push(root);
+  const file = path.join(root, 'config.yml');
+  await writeFile(
+    file,
+    stringify({
+      deployment,
+      ...(drive ? { drive } : {}),
+      ...(server ? { server } : {}),
+    }),
+  );
+  return resolveStandaloneAppRuntime(runtime, {
+    rootDir: root,
+    configPath: file,
+    env,
+  });
+}
+test('accepts multiple independent local Hosts and an explicit default', async () => {
+  const app = await load({
+    defaultNode: 'two',
+    nodes: {
+      local: { enabled: false },
+      one: host(15401, '/tmp/one'),
+      two: { ...host(15402, '/tmp/two'), approvalRequired: true },
+    },
+  });
+  expect(
+    (await app.config.validate()).filter((x) =>
+      x.path.startsWith('deployment.'),
+    ),
+  ).toEqual([]);
+  expect(
+    Object.keys(
+      configuredNodes(app.config.get<MainDeploymentConfig>('deployment')!),
+    ),
+  ).toEqual(['local', 'one', 'two']);
+  expect(app.config.get('deployment.nodes.two.approvalRequired')).toBe(true);
+});
+test.each([
+  [{ artifacts: { disk: 'missing', prefix: 'archives' } }, 'artifacts.disk'],
+  [{ artifacts: { disk: 's3', prefix: 'archives' } }, 'artifacts.disk'],
+  [
+    { artifacts: { disk: 'deploymentArtifacts', prefix: '../escape' } },
+    'artifacts.prefix',
+  ],
+  [{ nodes: { local: { approvalRequired: 'yes' } } }, 'approvalRequired'],
+  [
+    { nodes: { one: host(15401, '/tmp/one') }, defaultNode: 'missing' },
+    'defaultNode',
+  ],
+  [
+    { nodes: { local: host(15401, '/tmp/one'), two: host(15401, '/tmp/two') } },
+    'port',
+  ],
+  [
+    {
+      nodes: {
+        local: host(15401, '/tmp/one'),
+        two: host(15402, '/tmp/one/child'),
+      },
+    },
+    'directory',
+  ],
+  [
+    { nodes: { local: { ...host(15401, '/tmp/one'), type: 'external' } } },
+    'type',
+  ],
+])('rejects invalid Host configuration %#', async (config, key) => {
+  const app = await load(config);
+  expect(
+    (await app.config.validate()).some(
+      (x) =>
+        x.path.startsWith('deployment.') &&
+        x.path.includes(key) &&
+        x.level === 'error',
+    ),
+  ).toBe(true);
+});
+test('provides the local Host under storage/deployment/hosts and supports explicit disablement', async () => {
+  const app = await load({ nodes: { local: { enabled: false } } });
+  const config = app.config.get<MainDeploymentConfig>('deployment')!;
+  expect(config.nodes.local.enabled).toBe(false);
+  expect(config.nodes.local.directory).toMatch(
+    /storage\/deployment\/hosts\/local$/,
+  );
+  expect(config).not.toHaveProperty('host');
+  expect(
+    (await app.config.validate()).filter((x) =>
+      x.path.startsWith('deployment.'),
+    ),
+  ).toEqual([]);
+});
+
+test.each(['s3', 'oss'])(
+  'accepts a private named %s artifact disk without changing the application default',
+  async (driver) => {
+    const app = await load(
+      { artifacts: { disk: 'builds', prefix: 'archives' } },
+      {
+        disks: {
+          builds: {
+            driver,
+            bucket: 'builds',
+            region: driver === 'oss' ? 'oss-cn-hangzhou' : 'us-east-1',
+            visibility: 'private',
+            credentials:
+              driver === 'oss'
+                ? { accessKeyId: 'test', accessKeySecret: 'test' }
+                : {},
+          },
+        },
+      },
+    );
+    expect(
+      (await app.config.validate()).filter((x) =>
+        x.path.startsWith('deployment.'),
+      ),
+    ).toEqual([]);
+    expect(app.config.get('drive.default')).toBe('local');
+  },
+);
+test('rejects public artifact storage', async () => {
+  const app = await load(
+    {},
+    { disks: { deploymentArtifacts: { visibility: 'public' } } },
+  );
+  expect(
+    (await app.config.validate()).some(
+      (x) => x.path === 'deployment.artifacts.disk' && x.level === 'error',
+    ),
+  ).toBe(true);
+});
+
+test('defaults to automatic ports and accepts several automatic Hosts', async () => {
+  const app = await load({ nodes: { two: host(undefined, '/tmp/two') } });
+  expect(app.config.get('deployment.nodes.local.port')).toBeUndefined();
+  expect(app.config.get('deployment.nodes.two.port')).toBeUndefined();
+  expect(
+    (await app.config.validate()).filter((issue) =>
+      issue.path.startsWith('deployment.'),
+    ),
+  ).toEqual([]);
+});
+
+test.each([0, -1, 65536, 1.5, 'auto'])(
+  'rejects invalid explicit Host port %s',
+  async (port) => {
+    const app = await load({ nodes: { local: { port } } });
+    expect(
+      (await app.config.validate()).some(
+        (issue) =>
+          issue.path === 'deployment.nodes.local.port' &&
+          issue.level === 'error',
+      ),
+    ).toBe(true);
+  },
+);
+
+test('rejects a fixed Host port equal to the Main listener', async () => {
+  const app = await load({ nodes: { local: { port: 13000 } } }, undefined, {
+    port: 13000,
+  });
+  expect(
+    (await app.config.validate()).some(
+      (issue) =>
+        issue.path === 'deployment.nodes.local.port' && issue.level === 'error',
+    ),
+  ).toBe(true);
+});
+
+test('lets an environment variable explicitly fix the default Host port', async () => {
+  const app = await load(
+    { nodes: { local: { port: 15401 } } },
+    undefined,
+    undefined,
+    { APP_DEPLOYMENT_NODE_PORT: '15402' },
+  );
+  expect(app.config.get('deployment.nodes.local.port')).toBe(15402);
+  expect(
+    (await app.config.validate()).filter((issue) =>
+      issue.path.startsWith('deployment.'),
+    ),
+  ).toEqual([]);
+});
+
+test('resolves omitted Host defaults without deriving a new node directory', async () => {
+  const app = await load({
+    defaultNode: 'two',
+    nodes: {
+      two: { name: 'Second', type: 'local', directory: '/tmp/explicit-two' },
+    },
+  });
+  expect(
+    (await app.config.validate()).filter((issue) =>
+      issue.path.startsWith('deployment.'),
+    ),
+  ).toEqual([]);
+  expect(
+    configuredNodes(app.config.get<MainDeploymentConfig>('deployment')!).two,
+  ).toEqual({
+    name: 'Second',
+    type: 'local',
+    directory: '/tmp/explicit-two',
+    enabled: true,
+    approvalRequired: false,
+    host: '0.0.0.0',
+  });
+});
+
+test.each([undefined, '', '  '])(
+  'requires an explicit nonblank directory for new nodes (%s)',
+  async (directory) => {
+    const app = await load({
+      nodes: { two: { name: 'Second', type: 'local', directory } },
+    });
+    expect(
+      (await app.config.validate()).some(
+        (issue) =>
+          issue.path === 'deployment.nodes.two.directory' &&
+          issue.level === 'error',
+      ),
+    ).toBe(true);
+  },
+);
+
+test('rejects the nested local shape with a migration instruction', async () => {
+  const app = await load({
+    nodes: { local: { local: { directory: '/tmp/existing', port: 15001 } } },
+  });
+  expect(
+    (await app.config.validate()).some(
+      (issue) =>
+        issue.path === 'deployment.nodes.local.local' &&
+        issue.message.includes('Move host, port and directory'),
+    ),
+  ).toBe(true);
+});
+
+test('keeps the existing bind environment variable on the flattened default node', async () => {
+  const app = await load({}, undefined, undefined, {
+    APP_DEPLOYMENT_NODE_BIND: '192.0.2.1',
+  });
+  expect(app.config.get('deployment.nodes.local.host')).toBe('192.0.2.1');
+});

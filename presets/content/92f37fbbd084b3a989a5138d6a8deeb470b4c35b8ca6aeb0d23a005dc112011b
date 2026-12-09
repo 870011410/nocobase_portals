@@ -1,0 +1,92 @@
+# Multi-app Main and independent children
+
+Use this guide to initialize Main, configure Hosts and deploy the first child. This file records the development and operational boundaries; plugin integration details belong to the installed plugin Skills.
+
+## Preserve the platform
+
+Keep the standard homepage and My Apps as separate navigation entries. Preserve application entry interactions, platform and deployment management navigation and system settings. Deployment, Multi-app, Identity Provider and Platform SSO are already registered.
+
+Initialization creates required system state only. Do not bundle business children, demo credentials or automatic archive publication. Startup reconciles configured runtime node identities through Deployment. Preserve existing node records and directory identities; startup must not create packages, versions or instances, or reset existing accounts.
+
+## Deployment boundaries
+
+Main owns node configuration through `deployment.nodes`; startup reconciles one stable node per Host without deleting existing records. Additional nodes are configured in config.yml and require a Main restart, not an HTTP/CLI creation request. Keep state queries free of Host start/restart effects. Query existing nodes first and confirm the runtime target and public URL; do not infer a LAN address, seed a replacement node, write database rows directly or impersonate the first administrator. Keep Host revisions, volumes and control directories persistent.
+
+Main reserves its configured public base path and `/`, forwarding child paths to the Host. Keep Main on a non-root base path and children on distinct paths. Node IDs remain bound to their persistent directories; changing an identity requires an explicit data relocation.
+
+Develop and build each child independently. If nesting a child under Main, exclude it from Main's workspace and deployment inputs and retain its own lockfile, configuration and data. Before accepting an archive, check its version, checksum and compatibility with the Host OS, CPU, libc and Node runtime. Keep credentials, databases, uploads and instance-specific configuration outside the archive. Publishing a version must not automatically upgrade existing instances. Registering an external application does not transfer its lifecycle ownership to Main.
+
+## Identity and access boundaries
+
+Preserve the registered `MainDeploymentProvider`, `identityAuthPlugins` and server-only `sso` configuration factory. Main's `sso` configuration is distinct from a child's `platformSso`; the child still needs compatible Platform SSO integration and least-privilege business role mapping. Follow the installed Identity Provider and Platform SSO Skills rather than duplicating their integration logic.
+
+Keep HTTPS as the default (`sso.insecureRedirectOrigins: []`). Controlled HTTP callbacks require explicit allowed child origins, validation, a Main restart and enrollment. Do not weaken cookie/CSRF/TLS defaults, exact callback matching or PKCE/state checks.
+
+Membership remains explicit: a Main administrator is not automatically a child administrator, and no application is granted to every authenticated user. Preserve child-local recovery login and independent sessions. Verify authorized entry, denied access and membership revocation; Main startup alone does not establish that child deployment or SSO works.
+
+## Maintenance
+
+Keep applicable shared framework changes synchronized with Default while retaining Main's platform identity and immutable migration sources. Reuse plugin packages and upstream runtime fixes; do not duplicate plugin implementations or add dependency patches and build-time patch injection.
+
+## Business UI ownership
+
+Main mounts the plugin’s My Apps component at `/my-apps`. The Multi-app plugin registers the four management pages, including details, tabs, forms, translations and UI dependencies. Main keeps its shell and system settings. Home opens the standard homepage at `/`. Bookmarks to `/multi-app/workbench` redirect to My Apps. Node pages use `/deployment/nodes` and platform entries use `/platform/applications`. `MultiAppShellIntegration` supplies the plugin’s public page-host contract with the shell’s filter history and permission-safe leave guard; keep business page implementation out of that adapter. Pro workspace integration tests belong in Enterprise’s `integration-tests/client/`, excluded from published template files; generated App tests must never import sibling Pro package source.
+
+## Node configuration shape
+
+Host runtime fields are flat under `deployment.nodes.<id>`: `host`, optional `port`, and explicit `directory`. Resolve per-node defaults with `configuredNodes(config)` rather than reading raw entries; `host` defaults to `0.0.0.0`, `enabled` to `true`, and `approvalRequired` to `false`. New nodes require explicit directories. Migrate former nested `local` fields before upgrading while preserving IDs and exact directory values. Do not move data or introduce compatibility aliases during this migration.
+
+## Create and configure Main
+
+Create an Enterprise application with the `multi-app` capability, install dependencies and run `pnpm nocobase config init`. Configure the first administrator, isolated database, secrets and browser-facing `app.publicOrigin`, then run `pnpm nocobase config check` and start the app. No demonstration child or sample business data is created.
+
+Main starts each enabled `deployment.nodes` entry as an independent local process. Configure its stable ID, name, `type: local`, and `host`, `directory`, and optional `port`; `defaultNode` selects the default deployment target. The generated `config.example.yml` shows the default local Host. Add another entry under `deployment.nodes` for each additional Host. The deployment nodes page observes configuration and status; API/CLI creation of nodes is disabled in Main. Restart Main after configuration changes. Startup failure is isolated to that Host, and refreshing its status never starts it. Removing or disabling a Host retains its instance and deployment records. Host IDs remain bound to their persistent directories; changing that identity requires a separate migration.
+
+The default local Host binds `0.0.0.0` on an OS-assigned internal port and persists under `storage/deployment/hosts/local`. Omit `port` for automatic allocation or set a fixed port from 1 through 65535; a fixed-port conflict fails that Host without fallback. Main discovers the actual listener after startup and again after a restart; port changes do not change node identity or configuration revision. `APP_DEPLOYMENT_NODE_ENABLED`, optional `APP_DEPLOYMENT_NODE_PORT` and `APP_DEPLOYMENT_NODE_BIND` override `nodes.local`. Configuration maps merge with defaults: explicitly set `nodes.local.enabled: false` if only other Hosts should run. All Host configuration uses `deployment.nodes`. All child browser paths use `app.publicOrigin` and route through Main to the owning Host, including WebSockets.
+
+Main's standalone listener forwards child paths to the Host while reserving `/` and its own base path (normally `/main`). Use a stable browser-facing HTTPS origin. Bind addresses and internal management ports are not public callback URLs.
+
+## Create and deliver a child
+
+An Enterprise child created with the `sub-app` capability includes the development dependency `@nocobase/deploy-cli` and the registered runtime Platform SSO plugin. It is not bundled with Main. Inside the child project:
+
+```bash
+pnpm nocobase deploy init --server https://platform.example.com/main --instance dev --id crm-dev
+pnpm nocobase deploy auth
+pnpm nocobase deploy artifact upload
+pnpm nocobase deploy instance plan dev
+pnpm nocobase deploy instance create dev --yes --wait
+```
+
+`deploy.yml` names this Main's full URL and the instances; the application is the child's package name. Deployment account authorization is separate from end-user SSO. See the installed `nocobase-deploy-cli` Skill and `pnpm nocobase deploy commands` for upgrades, configuration changes, confirmations and recovery.
+
+The manual route reaches the same result:
+
+1. Create a package, upload the independently built `pnpm build --tar` archive and publish an immutable version. No instance or node is required to publish.
+2. Create an instance from that version and a checked node; choose platform integration for managed SSO.
+3. Follow its durable deployment record until successful, then verify actual runtime health.
+4. Verify enabled platform users can enter from My Apps and check child business permissions independently.
+
+Each instance owns its configuration, generated secrets and persistent data. The archive carries no instance configuration, databases or uploads. Publishing never upgrades instances automatically. Upgrade/configuration require backup acknowledgment; removal retains data by default. Protected nodes require a different authorized approver. Runtime-only instances can attach platform integration through a recorded configuration operation.
+
+## Storage and deployment logs
+
+Deployment files default to `storage/deployment/`: a private Drive disk selected by `deployment.artifacts.disk` (default `deploymentArtifacts` at `artifacts/`), verified `cache/artifacts/`, independent `hosts/<hostId>/`, and `logs/<instanceId>/<deploymentId>.jsonl`. Each Host separates extracted `revisions/`, persistent `volumes/`, operation `control/`, process `output/` and Host `logs/`.
+
+Deployment records expose actual service phases and Host events through `GET /api/deployment/deployments/:id/logs`. It requires deployment-view permission and respects record and API-key scopes. Responses include a byte cursor, availability, completion and capture-quality flags. Deployment detail follows new events only while visible and executing. Terminal records load additional history on demand. Archives are redacted before writing and bounded to 2 MiB per deployment; logging failure never changes the deployment result.
+
+## Platform SSO and access
+
+Main injects the instance's SSO credentials during deployment and activates access only after runtime activation. The child needs no manually copied client ID or secret. After an upgrade, ordinary roles start with no application entries. Grant each application under Roles and permissions → Multi-app to restore its My Apps entry and platform SSO access. Local sign-in and external application URLs are authenticated by the destination; existing destination accounts and sessions remain under its control. Main administrators do not automatically become child administrators. Keep child-local recovery login, independent sessions and least-privilege business roles.
+
+Stopping an instance preserves entry settings; disabling platform access preserves runtime and data. Detaching revokes the native client. Explicit reattachment requires a deployment operation to inject fresh credentials. Deletion revokes access before removing runtime resources.
+
+The server-only `sso.insecureRedirectOrigins` defaults to `[]`. Controlled HTTP testing requires explicit allowed child origins and the installed Identity Provider guidance; production keeps HTTPS, exact callbacks and normal cookie/CSRF protections.
+
+## Main's terminal client
+
+Main includes the Agents plugin. To serve the application CLI and runner from System settings → AI → Runtimes, run `pnpm nocobase cli build --universal` and `pnpm nocobase cli build --runner --universal`. A child project publishes versions and manages its instances with the project-local `pnpm nocobase deploy` (`@nocobase/deploy-cli`).
+
+### Migrating node configuration
+
+Host options now live directly on each `deployment.nodes.<id>` entry. Move `host`, `port` and `directory` out of its former nested `local` object and remove that object before starting the upgraded application. Preserve the node ID and exact directory path; this configuration change does not move data. Existing environment variable names remain unchanged. For additional nodes, `name`, `type: local` and `directory` are required; `host` defaults to `0.0.0.0`, `enabled` to `true`, `approvalRequired` to `false`, and an omitted port is allocated by the OS. Only the built-in `local` node has a default directory. Do not change IDs or storage directories as part of the migration.

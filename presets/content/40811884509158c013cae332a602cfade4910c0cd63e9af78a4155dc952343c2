@@ -1,0 +1,214 @@
+import { createServer } from 'node:net';
+import { expect, test } from 'vitest';
+import { createTestApp } from '@nocobase/app-testing/server';
+import { deploymentServiceToken } from '@nocobase/app-plugin-deployment/server';
+import { databaseManagerToken } from '@nocobase/db';
+import { createStandaloneServer } from '../../server/standalone.js';
+import { mainDeploymentHostToken } from '../../server/providers/deployment.js';
+test('new Main starts a managed Host and initializes its local node without creating an instance', async () => {
+  const testApp = await createTestApp({
+    createServer: createStandaloneServer,
+    connections: ['main'],
+    server: { env: { APP_DEPLOYMENT_NODE_ENABLED: 'true' } },
+    config: {
+      app: { publicOrigin: 'https://main.example' },
+      auth: { secret: 'default-host-test-secret-at-least-32-characters' },
+      deployment: { nodes: { local: { host: '0.0.0.0' } } },
+    },
+  });
+  try {
+    const app = testApp.application,
+      db = app.container.resolve(databaseManagerToken);
+    const nodes = await db.repository('dplNodes').findMany({});
+    expect(nodes).toHaveLength(1);
+    expect(nodes[0]).toMatchObject({
+      id: 'local',
+      approvalRequired: false,
+      revision: 1,
+    });
+    expect(await db.repository('dplInstances').count({})).toBe(0);
+    expect(app.container.resolve(mainDeploymentHostToken)).not.toBeNull();
+    await app.container
+      .resolve(deploymentServiceToken)
+      .host.check(nodes[0] as never);
+  } finally {
+    await testApp.close();
+  }
+}, 60000);
+
+test('starts two isolated local Hosts, preserves their identities and never restarts them on reads', async () => {
+  const { mkdtemp, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { mainDeploymentNodesToken } =
+    await import('../../server/providers/deployment.js');
+  const { DEFAULT_ADMIN_CREDENTIALS, signIn } =
+    await import('@nocobase/app-plugin-authentication/testing');
+  const { vi } = await import('vitest');
+  vi.stubEnv('APP_DEPLOYMENT_NODE_ENABLED', undefined);
+  const root = await mkdtemp(join(tmpdir(), 'main-multi-host-'));
+  const reservations = [createServer()];
+  for (const server of reservations)
+    await new Promise<void>((resolve) => server.listen(0, '0.0.0.0', resolve));
+  const ports = reservations.map(
+    (server) => (server.address() as { port: number }).port,
+  );
+  const app = await createTestApp({
+    createServer: createStandaloneServer,
+    connections: ['main'],
+    config: {
+      app: { publicOrigin: 'https://main.example' },
+      auth: { secret: 'multi-host-auth-test-secret-at-least-32-characters' },
+      users: { initialAdmin: DEFAULT_ADMIN_CREDENTIALS },
+      deployment: {
+        defaultNode: 'two',
+        dataDir: root,
+        nodes: {
+          local: { enabled: false },
+          ...Object.fromEntries(
+            ['one', 'two', 'blocked'].map((id) => [
+              id,
+              {
+                name: id,
+                enabled: true,
+                approvalRequired: id === 'two',
+                type: 'local',
+                host: '0.0.0.0',
+                ...(id === 'blocked' ? { port: ports[0] } : {}),
+                directory: join(root, id),
+              },
+            ]),
+          ),
+        },
+      },
+    },
+  });
+  try {
+    const hosts = app.application.container.resolve(mainDeploymentNodesToken);
+    expect(hosts.status('one').state).toBe('ready');
+    expect(hosts.status('blocked')).toMatchObject({
+      state: 'failed',
+      errorCode: 'HOST_PORT_IN_USE',
+    });
+    expect(hosts.status('two')).toMatchObject({
+      state: 'ready',
+      default: true,
+    });
+    const onePort = Number(hosts.nodes.get('one')!.proxyTarget()!.port);
+    const twoPort = Number(hosts.nodes.get('two')!.proxyTarget()!.port);
+    expect(onePort).toBeGreaterThan(0);
+    expect(twoPort).toBeGreaterThan(0);
+    expect(onePort).not.toBe(twoPort);
+    expect(hosts.status('one')).toMatchObject({
+      port: onePort,
+      configuredPort: undefined,
+    });
+    expect(hosts.status('blocked')).toMatchObject({ configuredPort: ports[0] });
+    expect(hosts.status('blocked').port).toBeUndefined();
+    const admin = await signIn(app, DEFAULT_ADMIN_CREDENTIALS);
+    const response = await admin.fetch('/deployment/nodes');
+    const nodes = (await response.json()).data;
+    expect(nodes).toHaveLength(4);
+    expect(nodes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'one', approvalRequired: false }),
+        expect.objectContaining({ id: 'two', approvalRequired: true }),
+      ]),
+    );
+    const readyHealth = await admin.fetch('/deployment/nodes/one/health');
+    expect(await readyHealth.json()).toMatchObject({
+      data: { ready: true, host: { state: 'ready', port: onePort } },
+    });
+    const failedHealth = await admin.fetch('/deployment/nodes/blocked/health');
+    expect(await failedHealth.json()).toMatchObject({
+      data: {
+        ready: false,
+        host: { state: 'failed', configuredPort: ports[0] },
+      },
+    });
+    await hosts.nodes.get('one')!.shutdown();
+    const health = await admin.fetch('/deployment/nodes/one/health');
+    expect(await health.json()).toMatchObject({
+      data: { ready: false, host: { state: 'stopped' } },
+    });
+    expect(hosts.nodes.get('one')!.proxyTarget()).toBeNull();
+    expect(hosts.status('two').state).toBe('ready');
+    const create = await admin.fetch('/deployment/nodes', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: 'https://main.example',
+        'idempotency-key': `${Date.now()}.11111111-1111-4111-8111-111111111111`,
+      },
+      body: JSON.stringify({
+        id: 'manual',
+        name: 'Manual',
+        approvalRequired: false,
+      }),
+    });
+    expect(create.status).toBe(404);
+    expect(
+      await app.application.container
+        .resolve(databaseManagerToken)
+        .repository('dplNodes')
+        .count(),
+    ).toBe(4);
+  } finally {
+    await app.close();
+    await new Promise<void>((resolve) =>
+      reservations[0].close(() => resolve()),
+    );
+    await rm(root, { recursive: true, force: true });
+    vi.unstubAllEnvs();
+  }
+}, 60000);
+
+test('keeps explicit Host storage and persisted directory identities after a flattened-config restart', async () => {
+  const { mkdtemp, rm, writeFile, readFile, mkdir } =
+    await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { MainDeploymentNodes } =
+    await import('../../server/providers/deployment-nodes.js');
+  const root = await mkdtemp(join(tmpdir(), 'host-retained-directory-'));
+  const directory = join(root, 'existing-host');
+  const config = {
+    artifacts: { disk: 'deploymentArtifacts', prefix: 'archives' },
+    dataDir: root,
+    defaultNode: 'lab',
+    nodes: { lab: { name: 'Lab', type: 'local' as const, directory } },
+  };
+  await mkdir(directory, { recursive: true });
+  await writeFile(
+    join(directory, 'retained-data.txt'),
+    'existing instance data',
+  );
+  // This identity file predates the flattened config; changing the YAML shape must not relocate it.
+  await writeFile(
+    join(root, 'host-directories.json'),
+    JSON.stringify({ lab: directory }),
+  );
+  const first = new MainDeploymentNodes(config);
+  const second = new MainDeploymentNodes(config);
+  try {
+    await first.start();
+    expect(first.status('lab')).toMatchObject({
+      state: 'ready',
+      directory,
+      host: '0.0.0.0',
+    });
+    await first.shutdown();
+    await second.start();
+    expect(second.status('lab')).toMatchObject({ state: 'ready', directory });
+    expect(await readFile(join(directory, 'retained-data.txt'), 'utf8')).toBe(
+      'existing instance data',
+    );
+    expect(
+      JSON.parse(await readFile(join(root, 'host-directories.json'), 'utf8')),
+    ).toEqual({ lab: directory });
+  } finally {
+    await first.shutdown();
+    await second.shutdown();
+    await rm(root, { recursive: true, force: true });
+  }
+}, 60000);

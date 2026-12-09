@@ -1,0 +1,17 @@
+import { NamespaceScope } from '@nocobase/i18n/client';
+import type { ReactElement } from 'react';
+import metadata from '../../package.json' with { type: 'json' };
+import {
+  ClientRoute as SystemClientRoute,
+  type ClientRouteProps,
+} from './system-client-route.js';
+export type { ClientRouteProps } from './system-client-route.js';
+
+// Nested plugin pages inherit their own namespace; the shell's loading and error messages belong to Main.
+export function ClientRoute(props: ClientRouteProps): ReactElement {
+  return (
+    <NamespaceScope ns={metadata.name}>
+      <SystemClientRoute {...props} />
+    </NamespaceScope>
+  );
+}

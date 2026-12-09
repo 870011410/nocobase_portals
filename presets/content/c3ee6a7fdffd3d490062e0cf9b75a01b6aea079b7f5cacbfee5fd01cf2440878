@@ -1,0 +1,109 @@
+// Manual fault injection for an isolated local Main. No credentials, bodies or responses are logged or stored.
+import console from 'node:console';
+import process from 'node:process';
+import { URL } from 'node:url';
+import http from 'node:http';
+import https from 'node:https';
+
+const args = process.argv.slice(2);
+if (args.length === 0 || args.includes('--help')) {
+  console.log(
+    'Usage: node tests/manual/cli-response-loss.mjs --upstream <loopback-Main-url> --path <exact-POST-path>',
+  );
+  console.log(
+    'Arms only the first selected POST and drops its response if successful. GETs and later matching POSTs pass through. Other writes are refused.',
+  );
+} else {
+  if (args.length !== 4 || args[0] !== '--upstream' || args[2] !== '--path')
+    throw new Error('Use --help for the required arguments.');
+  const upstream = new URL(args[1]);
+  const selectedPath = args[3];
+  const base = upstream.pathname.replace(/\/+$/u, '');
+  if (
+    !['http:', 'https:'].includes(upstream.protocol) ||
+    !['127.0.0.1', 'localhost', '[::1]'].includes(upstream.hostname) ||
+    upstream.username ||
+    upstream.password ||
+    upstream.search ||
+    upstream.hash ||
+    !selectedPath.startsWith(`${base}/api/`) ||
+    /[?#\s]/u.test(selectedPath)
+  )
+    throw new Error(
+      'Use a credential-free loopback Main URL and one exact API path under its mount.',
+    );
+  let selected = false;
+  const proxy = http.createServer((incoming, outgoing) => {
+    const target = new URL(incoming.url, upstream.origin);
+    const isWrite =
+      incoming.method === 'POST' && target.pathname === selectedPath;
+    if (
+      target.origin !== upstream.origin ||
+      !target.pathname.startsWith(`${base}/`) ||
+      (incoming.method !== 'GET' && !isWrite)
+    ) {
+      outgoing
+        .writeHead(403)
+        .end('The manual probe only forwards GET and the selected POST.');
+      return;
+    }
+    const candidate = isWrite && !selected;
+    if (candidate) selected = true;
+    const transport = upstream.protocol === 'https:' ? https : http;
+    const request = transport.request(
+      target,
+      {
+        method: incoming.method,
+        headers: { ...incoming.headers, host: upstream.host },
+      },
+      (response) => {
+        if (
+          candidate &&
+          response.statusCode >= 200 &&
+          response.statusCode < 300
+        ) {
+          // Drain without caching the body. Only a complete successful response is deliberately lost.
+          response.on('end', () => {
+            console.error(
+              'Dropped one completed successful response; inspect Main before retrying with the saved key.',
+            );
+            outgoing.destroy();
+          });
+          response.on('error', () => outgoing.destroy());
+          response.resume();
+        } else {
+          outgoing.writeHead(response.statusCode ?? 502, response.headers);
+          response.pipe(outgoing);
+          response.on('error', () => outgoing.destroy());
+        }
+      },
+    );
+    request.on('error', () => {
+      if (outgoing.headersSent) outgoing.destroy();
+      else
+        outgoing
+          .writeHead(502)
+          .end('The local probe could not complete the upstream request.');
+    });
+    incoming.on('aborted', () => request.destroy());
+    incoming.on('error', () => request.destroy());
+    outgoing.on('error', () => request.destroy());
+    outgoing.on('close', () => {
+      if (!outgoing.writableFinished) request.destroy();
+    });
+    incoming.pipe(request);
+  });
+  // Keep the probe from imposing Node's five-minute upload deadline on the real CLI stream.
+  proxy.requestTimeout = 0;
+  proxy.listen(0, '127.0.0.1', () => {
+    console.log(`http://127.0.0.1:${proxy.address().port}${base}`);
+  });
+  process.once('SIGINT', () => {
+    proxy.closeAllConnections();
+    proxy.close();
+  });
+  process.once('SIGTERM', () => {
+    proxy.closeAllConnections();
+    proxy.close();
+  });
+}

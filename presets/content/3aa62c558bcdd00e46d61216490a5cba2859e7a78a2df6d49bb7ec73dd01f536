@@ -1,0 +1,62 @@
+import { Hono } from 'hono';
+import { expect, test, vi } from 'vitest';
+import { ServiceContainer } from '@nocobase/service-provider';
+import {
+  authenticationToken,
+  type Auth,
+} from '@nocobase/app-plugin-authentication';
+import { authorizationToken } from '@nocobase/app-plugin-authorization';
+import { cliToken, CliService } from '@nocobase/app-server/router';
+import type { Application } from '@nocobase/app-server/application';
+import CommandLineProvider from '../../server/providers/command-line.js';
+test('uses scoped authentication and only advertises the current principal’s authorized actions', async () => {
+  const container = new ServiceContainer(),
+    cli = new CliService(),
+    required = vi.fn<Auth['required']>(() => async (c, next) => {
+      if (c.req.header('x-test-user') !== 'operator')
+        return c.json({ error: 'unauthenticated' }, 401);
+      c.set('auth', { user: { id: 'operator', name: 'Operator' } } as never);
+      await next();
+    });
+  container.instance(cliToken, cli);
+  container.instance(authenticationToken, { required } as Auth);
+  container.instance(authorizationToken, {
+    middleware: () => async (c, next) => {
+      c.set('authz', {
+        can: async ({
+          resource,
+          action,
+        }: {
+          resource: { id: string };
+          action: string;
+        }) => resource.id === 'deployment.packages' && action === 'view',
+      } as never);
+      await next();
+    },
+  } as ReturnType<ServiceContainer['resolve']>);
+  const provider = new CommandLineProvider({ container } as Application);
+  await provider.boot();
+  try {
+    const app = new Hono();
+    app.get('/', async (c) => {
+      const caller = await cli.callerOf(c);
+      return c.json(
+        caller ? { ...caller, actions: [...(caller.actions ?? [])] } : null,
+      );
+    });
+    expect(await (await app.request('/')).json()).toBeNull();
+    expect(
+      await (
+        await app.request('/', { headers: { 'x-test-user': 'operator' } })
+      ).json(),
+    ).toEqual({
+      kind: 'person',
+      userId: 'operator',
+      displayName: 'Operator',
+      actions: ['deployment.packages.view'],
+    });
+    expect(required).toHaveBeenCalledWith({ scopedKeys: true });
+  } finally {
+    await provider.shutdown();
+  }
+});

@@ -1,0 +1,564 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { expect, vi } from 'vitest';
+import { z } from 'zod';
+import { createAppTest } from '@nocobase/app-testing/server';
+import {
+  DEFAULT_ADMIN_CREDENTIALS,
+  signIn,
+} from '@nocobase/app-plugin-authentication/testing';
+import {
+  scopedApiKeysToken,
+  systemApiKeysToken,
+} from '@nocobase/app-plugin-api-keys/server';
+import { authenticationToken } from '@nocobase/app-plugin-authentication';
+import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
+import {
+  platformAccessServiceToken,
+  platformAccessOptionsToken,
+} from '@nocobase/app-plugin-multi-app/server';
+import { identityProviderServiceToken } from '@nocobase/app-plugin-identity-provider/server';
+import { createStandaloneServer } from '../../server/standalone.js';
+const test = createAppTest({
+  createServer: createStandaloneServer,
+  connections: ['main'],
+  config: {
+    app: { publicOrigin: 'https://platform.example' },
+    auth: { trustedOrigins: ['https://platform.example'] },
+    secrets: { keys: [{ version: 1, key: randomBytes(32).toString('hex') }] },
+    users: { initialAdmin: DEFAULT_ADMIN_CREDENTIALS },
+  },
+});
+const key = () => `${Date.now()}.${randomUUID()}`;
+test('keeps platform access independent of runtime and fences stale activation after detach and explicit reattach', async ({
+  app,
+  testApp,
+  connection,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS),
+    platform = app.container.resolve(platformAccessServiceToken),
+    identity = app.container.resolve(identityProviderServiceToken),
+    authz = app.container.resolve(authorizationToken);
+  const context = authz.for({ principal: { type: 'user', id: admin.user.id } });
+  const input = {
+    instanceId: 'runtime-one',
+    name: 'Child',
+    url: 'https://platform.example/child',
+    deploymentId: 'first-deployment',
+  };
+  const prepared = await platform.prepareManaged(input, context, null);
+  expect(prepared.receipt.applicationId).not.toBe(input.instanceId);
+  expect(await platform.allowed(prepared.receipt.applicationId)).toBe(false);
+  await platform.activate(prepared.receipt);
+  const id = prepared.receipt.applicationId;
+  expect(await identity.access(id, admin.user.id)).toEqual({ allowed: true });
+  const workbench = await admin.fetch('/multiApp/myApps');
+  expect(workbench.status).toBe(200);
+  const entry = {
+    id,
+    name: input.name,
+    url: input.url,
+    entryUrl: input.url + '/sso/start',
+    kind: 'managed',
+    authMode: 'platform-sso',
+    runtimeState: 'unknown',
+  };
+  expect((await workbench.json()).data).toEqual([entry]);
+  const client = prepared.variables.PLATFORM_SSO_CLIENT_ID;
+  const secret = prepared.variables.PLATFORM_SSO_CLIENT_SECRET;
+  const directory = await admin.fetch('/identity/applications', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization:
+        'Basic ' + Buffer.from(client + ':' + secret).toString('base64'),
+    },
+    body: JSON.stringify({ subject: admin.user.id }),
+  });
+  expect(directory.status).toBe(200);
+  const response = await directory.json();
+  expect(response.data).toEqual([{ ...entry, template: '', templateName: '' }]);
+
+  // The previous beta's child-side response schema must still parse Main's directory.
+  const legacyDirectory = z.object({
+    data: z.array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        url: z.string().url(),
+        entryUrl: z.string().url(),
+        template: z.string(),
+        templateName: z.string(),
+        kind: z.string(),
+        authMode: z.string(),
+      }),
+    ),
+  });
+  expect(legacyDirectory.parse(response).data.map((item) => item.id)).toEqual([
+    id,
+  ]);
+  let row = (await platform.find(id))!;
+  await platform.setState(context, id, 'disabled', row.revision, key());
+  expect(await identity.access(id, admin.user.id)).toBeNull();
+  row = (await platform.find(id))!;
+  await platform.setState(context, id, 'active', row.revision, key());
+  expect(await identity.access(id, admin.user.id)).toEqual({ allowed: true });
+  const native = await app.container.resolve(authenticationToken).auth.$context;
+  const second = await native.internalAdapter.createUser({
+    name: 'Second operator',
+    email: 'second@example.test',
+    emailVerified: true,
+  });
+  await authz.permissionSets.create({
+    key: 'platform-operator',
+    grants: [
+      {
+        resource: { type: 'composite', id: 'multiApp.applications' },
+        actions: ['view', 'attach', 'configure', 'detach'].map((action) => ({
+          action,
+          policy: {
+            type: 'composite',
+            scopes: { applications: 'allRecords' },
+          },
+        })),
+      },
+    ],
+  });
+  await authz.permissionSets.assign({
+    id: 'second-platform',
+    permissionSet: 'platform-operator',
+    subject: { type: 'user', id: second.id },
+  });
+  const operator = authz.for({ principal: { type: 'user', id: second.id } });
+  row = (await platform.find(id))!;
+  await platform.setState(operator, id, 'detached', row.revision, key());
+  expect(await connection.repository('oauthClient').count()).toBe(0);
+  await expect(platform.activate(prepared.receipt)).rejects.toThrow(
+    'binding changed',
+  );
+  row = (await platform.find(id))!;
+  await platform.reattach(operator, id, row.revision, key());
+  const next = await platform.prepareManaged(
+    { ...input, deploymentId: 'next-deployment' },
+    operator,
+    null,
+  );
+  expect(next.receipt.bindingRevision).toBeGreaterThan(
+    prepared.receipt.bindingRevision,
+  );
+  await platform.activate(next.receipt);
+  expect(await identity.access(id, admin.user.id)).toEqual({ allowed: true });
+  expect(next.variables.PLATFORM_SSO_CLIENT_ID).not.toBe(
+    prepared.variables.PLATFORM_SSO_CLIENT_ID,
+  );
+  const receipt = await platform.prepareRemoval(
+    input.instanceId,
+    'remove',
+    second.id,
+  );
+  await platform.finalizeRemoval(receipt);
+  expect((await platform.find(id))!.status).toBe('retired');
+});
+
+test('rolls back a failed native revocation and rejects unauthorized or stale platform mutations', async ({
+  app,
+  testApp,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS),
+    platform = app.container.resolve(platformAccessServiceToken),
+    identity = app.container.resolve(identityProviderServiceToken),
+    authz = app.container.resolve(authorizationToken),
+    context = authz.for({ principal: { type: 'user', id: admin.user.id } });
+  const prepared = await platform.prepareManaged(
+    {
+      instanceId: 'runtime-two',
+      name: 'Child',
+      url: 'https://platform.example/two',
+      deploymentId: 'create',
+    },
+    context,
+    null,
+  );
+  await platform.activate(prepared.receipt);
+  const id = prepared.receipt.applicationId,
+    row = (await platform.find(id))!;
+  vi.spyOn(identity, 'revokeApplicationClient').mockRejectedValueOnce(
+    new Error('native unavailable'),
+  );
+  await expect(
+    platform.setState(context, id, 'detached', row.revision, key()),
+  ).rejects.toThrow('native unavailable');
+  expect((await platform.find(id))!.status).toBe('active');
+  await expect(
+    platform.setState(context, id, 'disabled', row.revision + 1, key()),
+  ).rejects.toThrow('stale revision');
+  const outsider = authz.for({ principal: { type: 'user', id: 'outsider' } });
+  await expect(platform.get(outsider, id)).rejects.toThrow();
+});
+
+test('toggles SSO independently of platform entry and deployments', async ({
+  app,
+  testApp,
+  connection,
+  request,
+}) => {
+  vi.spyOn(
+    app.container.resolve(platformAccessOptionsToken).runtime,
+    'state',
+  ).mockResolvedValue('running');
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const platform = app.container.resolve(platformAccessServiceToken);
+  const identity = app.container.resolve(identityProviderServiceToken);
+  const authz = app.container.resolve(authorizationToken);
+  const context = authz.for({ principal: { type: 'user', id: admin.user.id } });
+  const input = {
+    instanceId: 'sso-switch',
+    name: 'SSO switch',
+    url: 'https://platform.example/switch',
+    deploymentId: 'initial',
+  };
+  const prepared = await platform.prepareManaged(input, context, null);
+  await platform.activate(prepared.receipt);
+  const id = prepared.receipt.applicationId;
+  expect(await identity.access(id, admin.user.id)).toEqual({ allowed: true });
+  const row = (await platform.find(id))!;
+  const clientCount = await connection.repository('oauthClient').count();
+  const basic = `Basic ${Buffer.from(prepared.variables.PLATFORM_SSO_CLIENT_ID + ':' + prepared.variables.PLATFORM_SSO_CLIENT_SECRET).toString('base64')}`;
+  const admission = () =>
+    request('/identity/access', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: basic },
+      body: JSON.stringify({ subject: admin.user.id }),
+    });
+  expect((await admission()).status).toBe(200);
+  const operationKey = key();
+  const options = {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      origin: 'https://platform.example',
+      'idempotency-key': operationKey,
+    },
+    body: JSON.stringify({ enabled: false, expectedRevision: row.revision }),
+  };
+  expect(
+    (await request(`/multiApp/applications/${id}/setSsoEnabled`, options))
+      .status,
+  ).toBe(401);
+  const response = await admin.fetch(
+    `/multiApp/applications/${id}/setSsoEnabled`,
+    options,
+  );
+  expect(response.status).toBe(200);
+  expect((await response.json()).data).toMatchObject({
+    authMode: 'external',
+    status: 'active',
+    ssoStatus: 'ready',
+  });
+  expect(
+    (await admin.fetch(`/multiApp/applications/${id}/setSsoEnabled`, options))
+      .status,
+  ).toBe(200);
+  expect((await platform.find(id))!.revision).toBe(row.revision + 1);
+  expect(await platform.allowed(id)).toBe(true);
+  expect(await platform.ssoAllowed(id)).toBe(false);
+  expect((await admission()).status).toBe(403);
+  expect(await identity.access(id, admin.user.id)).toBeNull();
+  expect(await connection.repository('oauthClient').count()).toBe(clientCount);
+  expect(
+    (await platform.applications(admin.user.id)).find((item) => item.id === id)
+      ?.entryUrl,
+  ).toBe('https://platform.example/switch/login?auth=local');
+  await expect(
+    platform.setSsoEnabled(context, id, true, row.revision, key()),
+  ).rejects.toThrow('stale revision');
+  await expect(
+    platform.setSsoEnabled(
+      authz.for({ principal: { type: 'user', id: 'outsider' } }),
+      id,
+      true,
+      row.revision + 1,
+      key(),
+    ),
+  ).rejects.toThrow();
+  const next = await platform.prepareManaged(
+    { ...input, deploymentId: 'upgrade' },
+    context,
+    null,
+  );
+  await platform.activate(next.receipt);
+  expect((await platform.find(id))!.authMode).toBe('external');
+  expect(await identity.access(id, admin.user.id)).toBeNull();
+  await platform.setSsoEnabled(
+    context,
+    id,
+    true,
+    (await platform.find(id))!.revision,
+    key(),
+  );
+  expect(await identity.access(id, admin.user.id)).toEqual({ allowed: true });
+  expect(
+    (await platform.applications(admin.user.id)).find((item) => item.id === id)
+      ?.entryUrl,
+  ).toBe('https://platform.example/switch/sso/start');
+  await platform.setState(
+    context,
+    id,
+    'disabled',
+    (await platform.find(id))!.revision,
+    key(),
+  );
+  await platform.setSsoEnabled(
+    context,
+    id,
+    false,
+    (await platform.find(id))!.revision,
+    key(),
+  );
+  await platform.setSsoEnabled(
+    context,
+    id,
+    true,
+    (await platform.find(id))!.revision,
+    key(),
+  );
+  expect((await platform.find(id))!.status).toBe('disabled');
+  expect(await identity.access(id, admin.user.id)).toBeNull();
+  await platform.setState(
+    context,
+    id,
+    'detached',
+    (await platform.find(id))!.revision,
+    key(),
+  );
+  await expect(
+    platform.setSsoEnabled(
+      context,
+      id,
+      true,
+      (await platform.find(id))!.revision,
+      key(),
+    ),
+  ).rejects.toThrow('explicit reattach required');
+});
+
+test('enabling SSO on an external entry requires configuration before admission', async ({
+  app,
+  testApp,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const platform = app.container.resolve(platformAccessServiceToken);
+  const context = app.container
+    .resolve(authorizationToken)
+    .for({ principal: { type: 'user', id: admin.user.id } });
+  const created = await platform.createExternal(
+    context,
+    {
+      name: 'External',
+      url: 'https://platform.example/external-switch',
+      authMode: 'external',
+    },
+    key(),
+  );
+  const id = created.data.id;
+  const enabled = await platform.setSsoEnabled(
+    context,
+    id,
+    true,
+    (await platform.find(id))!.revision,
+    key(),
+  );
+  expect(enabled.data.ssoStatus).toBe('pending');
+  expect(await platform.ssoAllowed(id)).toBe(false);
+  await platform.externalConfiguration(context, id, enabled.data.revision);
+  expect(await platform.ssoAllowed(id)).toBe(true);
+  await platform.setSsoEnabled(
+    context,
+    id,
+    false,
+    (await platform.find(id))!.revision,
+    key(),
+  );
+  expect(await platform.ssoAllowed(id)).toBe(false);
+  expect(await platform.allowed(id)).toBe(true);
+  expect(
+    (await platform.applications(admin.user.id)).find((item) => item.id === id)
+      ?.entryUrl,
+  ).toBe('https://platform.example/external-switch');
+  const invalid = await admin.fetch(
+    `/multiApp/applications/${id}/setSsoEnabled`,
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: 'https://platform.example',
+        'idempotency-key': key(),
+      },
+      body: JSON.stringify({
+        enabled: 'false',
+        expectedRevision: (await platform.find(id))!.revision,
+      }),
+    },
+  );
+  expect(invalid.status).toBe(400);
+});
+
+test('requires an instance grant for discovery and SSO and rejects disabled or unknown identities', async ({
+  app,
+  testApp,
+  connection,
+  request,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const platform = app.container.resolve(platformAccessServiceToken);
+  const identity = app.container.resolve(identityProviderServiceToken);
+  const context = app.container
+    .resolve(authorizationToken)
+    .for({ principal: { type: 'user', id: admin.user.id } });
+  const native = await app.container.resolve(authenticationToken).auth.$context;
+  const user = await native.internalAdapter.createUser({
+    name: 'Ordinary user',
+    email: 'ordinary@example.test',
+    emailVerified: false,
+  });
+  const prepared = await platform.prepareManaged(
+    {
+      instanceId: 'open-child',
+      name: 'Open child',
+      url: 'https://platform.example/open-child',
+      deploymentId: 'initial',
+    },
+    context,
+    null,
+  );
+  await platform.activate(prepared.receipt);
+  const id = prepared.receipt.applicationId;
+  expect(await identity.access(id, user.id)).toBeNull();
+  expect(await platform.applications(user.id)).toEqual([]);
+  const external = await platform.createExternal(
+    context,
+    { name: 'External', url: 'https://external.example', authMode: 'external' },
+    key(),
+  );
+  expect(await platform.applications(user.id)).toEqual([]);
+  const authz = app.container.resolve(authorizationToken);
+  await authz.permissionSets.create({
+    key: 'instance-user',
+    grants: [
+      {
+        resource: { type: 'multiApp.instance', id },
+        actions: [{ action: 'access' }],
+      },
+    ],
+  });
+  await authz.permissionSets.assign({
+    id: 'instance-user-assignment',
+    permissionSet: 'instance-user',
+    subject: { type: 'user', id: user.id },
+  });
+  expect(
+    (await platform.applications(user.id)).some(
+      (item) => item.id === external.data.id,
+    ),
+  ).toBe(false);
+  expect(await identity.access(id, user.id)).toEqual({ allowed: true });
+  expect(
+    (await platform.applications(user.id)).map((item) => item.id),
+  ).toContain(id);
+  await platform.setSsoEnabled(
+    context,
+    id,
+    false,
+    (await platform.find(id))!.revision,
+    key(),
+  );
+  expect(await identity.access(id, user.id)).toBeNull();
+  expect(
+    (await platform.applications(user.id)).find((item) => item.id === id)
+      ?.entryUrl,
+  ).toBe('https://platform.example/open-child/login?auth=local');
+  await authz.permissionSets.revoke('instance-user-assignment');
+  expect(await identity.access(id, user.id)).toBeNull();
+  expect(await platform.applications(user.id)).toEqual([]);
+  await authz.permissionSets.assign({
+    id: 'instance-user-again',
+    permissionSet: 'instance-user',
+    subject: { type: 'user', id: user.id },
+  });
+  await platform.setSsoEnabled(
+    context,
+    id,
+    true,
+    (await platform.find(id))!.revision,
+    key(),
+  );
+  expect(await identity.access(id, user.id)).toEqual({ allowed: true });
+  expect(await identity.access(id, 'unknown')).toBeNull();
+  expect(await platform.applications('unknown')).toEqual([]);
+  await connection
+    .repository('user')
+    .updateOne({ filter: { id: user.id }, values: { disabledAt: new Date() } });
+  expect(await identity.access(id, user.id)).toBeNull();
+  expect(await platform.applications(user.id)).toEqual([]);
+  expect(
+    (await admin.fetch(`/multiApp/applications/${id}/members`)).status,
+  ).toBe(404);
+  expect(
+    (await admin.fetch(`/identity/management/apps/${id}/members`)).status,
+  ).toBe(404);
+  expect((await request('/multiApp/myApps')).status).toBe(401);
+});
+
+test('scoped personal and system keys list only their selected application', async ({
+  app,
+  testApp,
+  request,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const platform = app.container.resolve(platformAccessServiceToken);
+  const context = app.container
+    .resolve(authorizationToken)
+    .for({ principal: { type: 'user', id: admin.user.id } });
+  const entries = [];
+  for (const name of ['first', 'second']) {
+    const { receipt } = await platform.prepareManaged(
+      {
+        instanceId: name,
+        name,
+        url: 'https://platform.example/' + name,
+        deploymentId: name,
+      },
+      context,
+      null,
+    );
+    await platform.activate(receipt);
+    entries.push(receipt.applicationId);
+  }
+  const id = entries[0]!;
+  const permissions = {
+    grants: [
+      {
+        resource: { type: 'multiApp.instance', id },
+        actions: [{ action: 'access' }],
+      },
+    ],
+  };
+  const input = { name: 'Scoped entry', expiresInDays: 30, permissions };
+  const keys = app.container.resolve(scopedApiKeysToken);
+  const personal = await keys.create(
+    admin.user.id,
+    input,
+    await keys.identityOf(admin.user.id),
+  );
+  const system = await app.container
+    .resolve(systemApiKeysToken)
+    .create(admin.user.id, input);
+  for (const { secret } of [personal, system]) {
+    const response = await request('/multiApp/myApps', {
+      headers: { 'x-api-key': secret },
+    });
+    expect(response.status).toBe(200);
+    expect((await response.json()).data).toEqual([
+      expect.objectContaining({ id }),
+    ]);
+  }
+});

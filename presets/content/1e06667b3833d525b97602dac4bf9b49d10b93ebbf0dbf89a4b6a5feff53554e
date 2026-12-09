@@ -1,0 +1,22 @@
+import { Activity } from 'react';
+import { render, screen } from '@testing-library/react';
+import { expect, it } from 'vitest';
+import { NavigationProgress } from '@nocobase/app-plugin-platform-sso/client';
+
+it('hides cross-application progress during permission checks and restores it with the page', () => {
+  const view = (mode: 'visible' | 'hidden') => (
+    <Activity mode={mode}>
+      <NavigationProgress label='Opening laboratory' />
+    </Activity>
+  );
+  const rendered = render(view('visible'));
+  expect(screen.getByRole('progressbar')).toHaveAccessibleName(
+    'Opening laboratory',
+  );
+  rendered.rerender(view('hidden'));
+  expect(screen.queryByRole('progressbar', { hidden: true })).toBeNull();
+  rendered.rerender(view('visible'));
+  expect(screen.getByRole('progressbar')).toBeVisible();
+  rendered.unmount();
+  expect(screen.queryByRole('progressbar', { hidden: true })).toBeNull();
+});

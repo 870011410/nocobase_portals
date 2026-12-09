@@ -1,0 +1,269 @@
+{
+  "format": 1,
+  "files": {
+    ".agents/rules/cli-acceptance.md": {
+      "before": null,
+      "after": "f3d4f91773d5d8482b4964d553ee86d41a3dc2d7b8d9c4a80ab075ef0a5a1ac7"
+    },
+    ".agents/rules/multi-app.md": {
+      "before": null,
+      "after": "92f37fbbd084b3a989a5138d6a8deeb470b4c35b8ca6aeb0d23a005dc112011b"
+    },
+    "AGENTS.md": {
+      "before": "c60f90630572873f525e8d8671780456c0e7feeadd88daeadd712e77b92e0b63",
+      "after": "7166536eabc1e2d8b625b18e30fbe412dbc7ca86239cde51ada47805a89ff5eb"
+    },
+    "README.MD": {
+      "before": "7703919b5f7bcc7875dab5831a786539d92a8e25f19fb601a40b0861924ddb27",
+      "after": "1231108885b1914966a2531a497525b66a2167a4118e1d448d3cca4ee989b9e8"
+    },
+    "client/lib/settings-redirects.ts": {
+      "before": "0a42ce258ce71c011411798f9dc26f01f2bc91618bd3544d0623a373b48926aa",
+      "after": "46af9d234ab5fb1de8a1c3d55785b41ead4c804625337d9057e080f3c4490ab9"
+    },
+    "client/locales/system/en-US.ts": {
+      "before": "b508677411f40cf61a80c25da496045fecd5fb0fcf2a6368092eaa457e7572fa",
+      "after": "5d31332528bd8909ff20e50299bc67130caa40ea534ff32c7b3a03f826c9026e"
+    },
+    "client/locales/system/zh-CN.ts": {
+      "before": "cc1b06c6c9c5d502641f8316c79521b8c260d7692585ca97195672b6964f02a5",
+      "after": "10d6db1b82385a0575e08d7bde523422ac5d03d7daf90a22707fae677bb055ee"
+    },
+    "client/multi-app-page-host.tsx": {
+      "before": null,
+      "after": "a0288daed7fdde66eedd7b9a942ce91600d746fc48c923c7be5ec1f8a7044b6e"
+    },
+    "client/pages/identity-login.tsx": {
+      "before": null,
+      "after": "f0372875e6318f79972604fd737c95431bc7810b7147c1f8642159ceb4b5191e"
+    },
+    "client/pages/my-apps-redirect.tsx": {
+      "before": null,
+      "after": "61d55b5e75792746a8f6193fc009234b61beb86b6feac8574d45c91dd89c2481"
+    },
+    "client/pages/settings/permission-workspace.ts": {
+      "before": "1162b4244b15e58213b56233eafc8d8c762475a52c4ffaf3a73171b276166a46",
+      "after": "ff0a41364cd038bf80557e55c5cf3fbcdfffff607bd8fcd3531580c41ed61276"
+    },
+    "client/pages/settings/system-permissions.ts": {
+      "before": null,
+      "after": "1162b4244b15e58213b56233eafc8d8c762475a52c4ffaf3a73171b276166a46"
+    },
+    "client/plugins.ts": {
+      "before": "7f9b66d81f155a4dbcf7b8bbde3b1ef0386ccf7714ba9c15c00170c07ed1fe76",
+      "after": "e0eb42a906578fc177b977e89d7be697ce61687a6f94492a7f783086013b03b8"
+    },
+    "client/react-providers.ts": {
+      "before": "3125c5093507525634a56f8ccdc5a5c87579e75beb6edaaaf233e3a8cffece8a",
+      "after": "36d5dd9a8d7f21d111d653993ce76671ff27b837013a1ab2cc113eb99763a7ac"
+    },
+    "client/route-overrides.ts": {
+      "before": null,
+      "after": "3a95bd719d1b778361fbc103eb2b475b3ad1b16d9d1ecd001921be9ef8cdaeff"
+    },
+    "client/routes-before-main.ts": {
+      "before": null,
+      "after": "f11357846d651228c7f63587cfb9ba91d07960802d62a6807dbd65a6236133f5"
+    },
+    "client/routes.ts": {
+      "before": "f11357846d651228c7f63587cfb9ba91d07960802d62a6807dbd65a6236133f5",
+      "after": "67d5172bd7523a96e60b1690d5acc1528e1847595b3ca0bc525cdf8413a1fe4b"
+    },
+    "client/routing/client-route.tsx": {
+      "before": "f70d3c4902b88bb381d66cc959b304e779e0e84dda09434a7eb43a82aff21de5",
+      "after": "da2fb53961c0db1ca4b7609dad0524d4c38f60b08602715400f2751f0b385895"
+    },
+    "client/routing/system-client-route.tsx": {
+      "before": null,
+      "after": "f70d3c4902b88bb381d66cc959b304e779e0e84dda09434a7eb43a82aff21de5"
+    },
+    "client/runtime.ts": {
+      "before": "bd67b99eeb2ce111bde93cf1a36fd72874fc8d8777d955338a45c30128b934f2",
+      "after": "f83734e246bd77bcfd0eec517ae4c75cb7966b1758ee882ef8d154e82d5d33df"
+    },
+    "client/system-react-providers.ts": {
+      "before": null,
+      "after": "3125c5093507525634a56f8ccdc5a5c87579e75beb6edaaaf233e3a8cffece8a"
+    },
+    "config.example.yml": {
+      "before": "575148b54120e3eb145390ecbf00b8725e5cc088d39f6380b3fa2d2ea178885d",
+      "after": "de933b3128740af298f843d421c59c3a5bf1ed9f127f6aa5fd07dfdb2c118d77"
+    },
+    "server/config/app.ts": {
+      "before": "5c9b6606cb013cd39a66e14539cc984623e27d212e420f74985047905d93e81b",
+      "after": "a01864e95b4ca0658165182a1a84156df5af793c57711ac14eb8bcd19223ec2d"
+    },
+    "server/config/auth.ts": {
+      "before": "4258419e000ff6895c756e8de60dcacd9cd026cc371834afce54e141020e7568",
+      "after": "9aff7aa06a8e5aff6b0fafc39fd529a10a4b841701add53e2a6597f321616d72"
+    },
+    "server/config/deployment.ts": {
+      "before": null,
+      "after": "d2bd6a423a95011290e1bb95126f84df63e2c7b65932269034fe3380594f40f2"
+    },
+    "server/config/drive.ts": {
+      "before": "7810e9ac3430ae26862b90568bb2fc7b6ad5938769244059938e8fd8b51dd9f2",
+      "after": "b58114a11d4d49e8c96cc7d1f3dae17208164bac15ab7cdb00db2d1941e6a48a"
+    },
+    "server/config/index.ts": {
+      "before": "16aa21991df5430973f0e66efd0ccc17f9ea534147f18cff2b875e6f0645fdd9",
+      "after": "4120f505516a3aa3e31495caaf5c3fd8d3ab5f5e3f02943c6c497f4bd4ab7240"
+    },
+    "server/config/local-auth.ts": {
+      "before": null,
+      "after": "4258419e000ff6895c756e8de60dcacd9cd026cc371834afce54e141020e7568"
+    },
+    "server/config/sso.ts": {
+      "before": null,
+      "after": "4a8416051816077c58c9bb371b071a1222ca0dfa1fb1b25cdef3cae5b21c1257"
+    },
+    "server/config/system.ts": {
+      "before": null,
+      "after": "16aa21991df5430973f0e66efd0ccc17f9ea534147f18cff2b875e6f0645fdd9"
+    },
+    "server/plugins.ts": {
+      "before": "1340d963ff8b6c63cd131c598cc467125d473dfdfd97f32cc6a3adc00f335c14",
+      "after": "fdd2c621d1659d023cfe937c7b51241b296b23680f95d3758229072c6a7bff6b"
+    },
+    "server/providers/command-line.ts": {
+      "before": null,
+      "after": "ce0f68f28fa0a928bc07775e9719cd87a8abd22eb570e49398d2668ffe1e5f94"
+    },
+    "server/providers/deployment-key-scopes.ts": {
+      "before": null,
+      "after": "c875cbf8c6773230ddad63defbc759bef78f353e2deb5426ddcda2bc951ba390"
+    },
+    "server/providers/deployment-nodes.ts": {
+      "before": null,
+      "after": "c88d78df7b2440cd8115688cccac362354c9656d457e2db91eb3d749548e77bb"
+    },
+    "server/providers/deployment-proxy.ts": {
+      "before": null,
+      "after": "51cd3fa11aa02c57859f3934b8f7c3973b3207e848a48a8ca777ecd4cc38fa83"
+    },
+    "server/providers/deployment.ts": {
+      "before": null,
+      "after": "a715e31813adbeffc1235b9119d85a9f03deda68c9ad4fb03930dd93be5de538"
+    },
+    "server/providers/index.ts": {
+      "before": "27a32f85440d62c8f2473edfd50215479c1ebabf5585be420700243962b161c5",
+      "after": "fba5f73fb8e943d85f772fe1629daf310a3f61a5af140f5193e2b09754ff16ab"
+    },
+    "server/providers/system.ts": {
+      "before": null,
+      "after": "27a32f85440d62c8f2473edfd50215479c1ebabf5585be420700243962b161c5"
+    },
+    "server/standalone.ts": {
+      "before": "026d3517655c2761dbdc847257cc19599c66454c300ef6e77062758f92a46672",
+      "after": "d8d0dd405c68781fd9d263a78faeebef466417815769050115dabe463fe99b8e"
+    },
+    "tests/client/client-routes.test.ts": {
+      "before": "e1547e47d7ffcda6c27a8abc5169144e423db5b5846e415ea642438203c638a5",
+      "after": "815eb7f118169d0a8cd84ba055d4cb18cdc8d6b38a55be7a287e43646bfe8ec9"
+    },
+    "tests/client/deployment-history.test.tsx": {
+      "before": null,
+      "after": "dfd5cad86ca5fc3d151593e8057b6385332a385262f24f963d14fea2b47a0513"
+    },
+    "tests/client/deployment-settings.test.tsx": {
+      "before": null,
+      "after": "03e0755a434e83a842ef33abc403ec14677b8836554514e2e61a2d0d11885f62"
+    },
+    "tests/client/entry-access.test.tsx": {
+      "before": null,
+      "after": "63199bca527190677df125d22204bd73b58bba237a41bc12afc39d3058668993"
+    },
+    "tests/client/navigation-progress-activity.test.tsx": {
+      "before": null,
+      "after": "1e06667b3833d525b97602dac4bf9b49d10b93ebbf0dbf89a4b6a5feff53554e"
+    },
+    "tests/helpers/authenticated-client.tsx": {
+      "before": "34d3bceea2946ad0700a708d3b25b5074883a9c8d27b817895a164e88b2e0c84",
+      "after": "72b9f90355151b0e65fda5ca69e73a5d0c8c8a085e478e85c56252ea6cd2172f"
+    },
+    "tests/manual/cli-response-loss.mjs": {
+      "before": null,
+      "after": "c3ee6a7fdffd3d490062e0cf9b75a01b6aea079b7f5cacbfee5fd01cf2440878"
+    },
+    "tests/server/api-access.test.ts": {
+      "before": null,
+      "after": "8297681246326f03e72d4823b053e10764b9b69a4027b77244bbb020ce6d2742"
+    },
+    "tests/server/app-server.test.ts": {
+      "before": "f58fe43788acb5fdf08c4dad43884b1ce6d5842bf20cad8e996d0123b550286e",
+      "after": "aaec38baa1fa32ef9620d8d10cbd81410d7cb8b7bbd4e160a7ae69615e1bd95c"
+    },
+    "tests/server/auth-email-config.test.ts": {
+      "before": "7875e9a3173c6b2fae85684849412ea98e998d9fda17fe498a21af71cb182e83",
+      "after": "1525941076ecf5d30680684dedfc0143484581b4f70f9355af84f059961166b4"
+    },
+    "tests/server/command-line.test.ts": {
+      "before": null,
+      "after": "3aa62c558bcdd00e46d61216490a5cba2859e7a78a2df6d49bb7ec73dd01f536"
+    },
+    "tests/server/default-host.test.ts": {
+      "before": null,
+      "after": "40811884509158c013cae332a602cfade4910c0cd63e9af78a4155dc952343c2"
+    },
+    "tests/server/deployment-scoped-key.test.ts": {
+      "before": null,
+      "after": "4b43ee3e23aaeb7da508db745095bd504a81e0015d3721e8d9390e81b032c120"
+    },
+    "tests/server/empty-platform.test.ts": {
+      "before": null,
+      "after": "4aa09f2c76070f34f9ae560f1c118b83e0f32159b002fb330e535ee23df0dea1"
+    },
+    "tests/server/multi-host-config.test.ts": {
+      "before": null,
+      "after": "44012b2704577311f1af484cd0454f90d3c80fb79e242eb3168d8cd92924726d"
+    },
+    "tests/server/platform-access.test.ts": {
+      "before": null,
+      "after": "fdcf03f25ec8bfa425b1fca305fb2a8146068a54a7b00688a464d4f373856369"
+    },
+    "tests/server/platform-insecure-callback.test.ts": {
+      "before": null,
+      "after": "646b26aa8baf6adb59b7dfdb6bacb68277bc9eb83a53935efa9be791a8faa018"
+    },
+    "tests/server/platform-lan-issuer.test.ts": {
+      "before": null,
+      "after": "b3a3995d85003a8750c77007883b95a0818e9c984ba7ae7269506b3f483903d4"
+    },
+    "tests/server/platform-sso.test.ts": {
+      "before": null,
+      "after": "f4158e334cfcdf1fdda571be785ff57180281d6949056c379983f0901afc7ac9"
+    },
+    "tests/setup/client-config.ts": {
+      "before": "bf806a78b0d54f651d70077df7791a13cee7e2941e950b0c5c2f39e2afd1fef3",
+      "after": "a5861ba361b4a0ac9cf78a4fd719c1feaab2e89567e87cb28eda329e77702980"
+    },
+    "tests/setup/match-media.ts": {
+      "before": null,
+      "after": "22742b5c0622621c60bcb9aadad91adcf86938145f8b28270812ea8ec0a6a741"
+    },
+    "vitest.config.ts": {
+      "before": "f435b85730c79dec197583aa0ed045c1f12bb81d80c5d3547659841dd3ff9a04",
+      "after": "f3d60a5242a8cbef1e152d9ca6cc3ab26155b747ba8524bd5d9b721209478907"
+    }
+  },
+  "dependencies": {
+    "@nocobase/app-plugin-deployment": "0.1.0-beta.12",
+    "@nocobase/app-plugin-multi-app": "1.0.0-beta.11",
+    "@nocobase/app-plugin-identity-provider": "1.0.0-beta.8",
+    "@nocobase/app-plugin-platform-sso": "0.1.0-beta.6",
+    "@nocobase/db-sqlite": "0.1.0-beta.6",
+    "better-sqlite3": "^13.0.3",
+    "@nocobase/app-plugin-multi-portal": "0.1.0-beta.8"
+  },
+  "devDependencies": {
+    "yaml": "^2.9.0",
+    "@nocobase/create-portal": "0.1.0-beta.9"
+  },
+  "cli": {
+    "bin": "main",
+    "displayName": "NocoBase Pro",
+    "auth": {
+      "clientId": "nocobase-cli"
+    }
+  }
+}

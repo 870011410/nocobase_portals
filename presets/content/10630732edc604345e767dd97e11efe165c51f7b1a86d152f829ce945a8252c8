@@ -1,0 +1,13 @@
+import type { PlatformAuthOptions } from '@nocobase/app-plugin-platform-sso/server';
+import type { AppRuntimeContext } from '@nocobase/app-server/runtime';
+import { definePlatformConfig } from '@nocobase/app-plugin-platform-sso/config';
+
+// A child can implement this factory when it has a trusted account-admission policy.
+export const emailAdmission:
+  | ((
+      runtime: AppRuntimeContext,
+    ) => PlatformAuthOptions &
+      Required<Pick<PlatformAuthOptions, 'admitLinkTarget'>>)
+  | undefined = undefined;
+
+export default definePlatformConfig({ emailLinking: Boolean(emailAdmission) });

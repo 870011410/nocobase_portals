@@ -1,0 +1,59 @@
+import { expect } from 'vitest';
+import { createAppTest } from '@nocobase/app-testing/server';
+import {
+  DEFAULT_ADMIN_CREDENTIALS,
+  signIn,
+} from '@nocobase/app-plugin-authentication/testing';
+import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
+import { platformProviderId } from '@nocobase/app-plugin-platform-sso/server';
+import { createStandaloneServer } from '../../server/standalone.js';
+
+const issuer = 'https://platform.example/main/api/auth';
+const test = createAppTest({
+  createServer: createStandaloneServer,
+  connections: ['main'],
+  server: {
+    env: {
+      PLATFORM_URL: 'https://platform.example/main/',
+      PLATFORM_SSO_ISSUER: issuer,
+      PLATFORM_SSO_CLIENT_ID: 'child-test-client',
+      PLATFORM_SSO_CLIENT_SECRET: 'instance-only-test-secret',
+      PLATFORM_SSO_APP_ID: 'child-test',
+    },
+  },
+  config: {
+    app: { publicOrigin: 'http://localhost' },
+    auth: {
+      secret: 'child-test-auth-secret-at-least-32-characters',
+      trustedOrigins: ['http://localhost'],
+    },
+    users: { initialAdmin: DEFAULT_ADMIN_CREDENTIALS },
+  },
+});
+
+test('consumes managed SSO settings, keeps local recovery without assigning platform business roles', async ({
+  app,
+  testApp,
+}) => {
+  expect(app.config.publicValues()).toMatchObject({
+    platform: {
+      url: 'https://platform.example/main/',
+      sso: {
+        enabled: true,
+        providerId: platformProviderId(issuer),
+        appId: 'child-test',
+      },
+    },
+  });
+  expect(JSON.stringify(app.config.publicValues())).not.toContain(
+    'instance-only-test-secret',
+  );
+  await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const sets = app.container.resolve(authorizationToken).permissionSets;
+  expect(await sets.get('platform-reader')).toBeUndefined();
+  expect(await sets.get('platform-editor')).toBeUndefined();
+  const response = await testApp.fetch(
+    new Request('http://localhost/main/login?auth=local'),
+  );
+  expect(response.status).not.toBe(302);
+});

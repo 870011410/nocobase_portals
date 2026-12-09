@@ -1,0 +1,5 @@
+import DeploymentKeyScopesProvider from './deployment-key-scopes.js';
+import MainDeploymentProvider from './deployment.js';
+import system from './system.js';
+
+export default [MainDeploymentProvider, DeploymentKeyScopesProvider, ...system];

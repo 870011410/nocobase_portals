@@ -1,0 +1,83 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { expect } from 'vitest';
+import { createAppTest } from '@nocobase/app-testing/server';
+import {
+  DEFAULT_ADMIN_CREDENTIALS,
+  signIn,
+} from '@nocobase/app-plugin-authentication/testing';
+import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
+import { scopedApiKeysToken } from '@nocobase/app-plugin-api-keys/server';
+import { deploymentServiceToken } from '@nocobase/app-plugin-deployment/server';
+import { createStandaloneServer } from '../../server/standalone.js';
+const test = createAppTest({
+  createServer: createStandaloneServer,
+  connections: ['main'],
+  config: {
+    secrets: { keys: [{ version: 1, key: randomBytes(32).toString('hex') }] },
+    app: { publicOrigin: 'https://platform.example' },
+    auth: { trustedOrigins: ['https://platform.example'] },
+    users: { initialAdmin: DEFAULT_ADMIN_CREDENTIALS },
+  },
+});
+test('bounds deployment reads to selected packages and refuses unscoped writes and platform management', async ({
+  app,
+  testApp,
+  request,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS),
+    keys = app.container.resolve(scopedApiKeysToken),
+    service = app.container.resolve(deploymentServiceToken),
+    context = app.container
+      .resolve(authorizationToken)
+      .for({ principal: { type: 'user', id: admin.user.id } });
+  const one = (
+      await service.catalog.createPackage(
+        context,
+        { name: 'one', description: '' },
+        `${Date.now()}.${randomUUID()}`,
+      )
+    ).data,
+    two = (
+      await service.catalog.createPackage(
+        context,
+        { name: 'two', description: '' },
+        `${Date.now()}.${randomUUID()}`,
+      )
+    ).data;
+  const key = await keys.create(
+    admin.user.id,
+    {
+      name: 'Scoped deployment',
+      expiresInDays: 1,
+      scope: {
+        groups: {
+          'deployment.packages': { level: 'write', objects: [one.id] },
+        },
+      },
+    },
+    await keys.identityOf(admin.user.id),
+  );
+  const headers = { 'x-api-key': key.secret };
+  expect(
+    await (await request('/deployment/packages', { headers })).json(),
+  ).toMatchObject({ data: [{ id: one.id }], meta: { total: 1 } });
+  expect(
+    (await request(`/deployment/packages/${two.id}`, { headers })).status,
+  ).toBe(403);
+  expect((await request('/multiApp/applications', { headers })).status).toBe(
+    403,
+  );
+  expect(
+    (
+      await request('/deployment/nodes/local/variables/MAIL_HOST', {
+        method: 'PUT',
+        headers: {
+          ...headers,
+          'content-type': 'application/json',
+          'idempotency-key': `${Date.now()}.${randomUUID()}`,
+        },
+        body: JSON.stringify({ name: 'forbidden' }),
+      })
+    ).status,
+  ).toBe(403);
+});

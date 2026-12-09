@@ -1,0 +1,56 @@
+import { platformAccessServiceToken } from '@nocobase/app-plugin-multi-app/server';
+import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
+import { randomBytes } from 'node:crypto';
+import { expect, vi } from 'vitest';
+import { createAppTest } from '@nocobase/app-testing/server';
+import {
+  DEFAULT_ADMIN_CREDENTIALS,
+  signIn,
+} from '@nocobase/app-plugin-authentication/testing';
+import { identityApplicationAccessToken } from '@nocobase/app-plugin-identity-provider/server/tokens';
+import { createStandaloneServer } from '../../server/standalone.js';
+
+const origin = 'http://192.168.5.10:13230';
+const test = createAppTest({
+  createServer: createStandaloneServer,
+  connections: ['main'],
+  config: {
+    app: { publicOrigin: origin },
+    auth: { trustedOrigins: [origin] },
+    secrets: {
+      keys: [{ version: 1, key: randomBytes(32).toString('base64') }],
+    },
+    users: { initialAdmin: DEFAULT_ADMIN_CREDENTIALS },
+    deployment: { nodes: { local: { enabled: false } } },
+  },
+});
+
+test('names an HTTP callback the identity provider refuses instead of failing without a reason', async ({
+  app,
+  testApp,
+}) => {
+  vi.spyOn(
+    app.container.resolve(identityApplicationAccessToken),
+    'maySignIn',
+  ).mockResolvedValue(true);
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const authorization = app.container
+    .resolve(authorizationToken)
+    .for({ principal: { type: 'user', id: admin.user.id } });
+  await expect(
+    app.container.resolve(platformAccessServiceToken).prepareManaged(
+      {
+        instanceId: 'http-runtime',
+        name: 'HTTP',
+        url: origin + '/http-runtime',
+        deploymentId: 'http-test',
+      },
+      authorization,
+      null,
+    ),
+  ).rejects.toMatchObject({
+    status: 'FAILED_PRECONDITION',
+    reason: 'SSO_REDIRECT_NOT_ALLOWED',
+    message: expect.stringContaining('sso.insecureRedirectOrigins'),
+  });
+});

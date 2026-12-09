@@ -1,0 +1,9 @@
+import { defineDeploymentConfig } from '@nocobase/app-plugin-deployment/server/config';
+
+export { configuredNodes } from '@nocobase/app-plugin-deployment/server/config';
+export type {
+  DeploymentConfig as MainDeploymentConfig,
+  LocalDeploymentNodeConfig as MainLocalNodeConfig,
+} from '@nocobase/app-plugin-deployment/server/config';
+
+export default defineDeploymentConfig();

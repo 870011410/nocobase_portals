@@ -1,0 +1,5 @@
+export { MainDeploymentProvider as default } from '@nocobase/app-plugin-multi-app/server/main';
+export {
+  mainDeploymentHostToken,
+  mainDeploymentNodesToken,
+} from '@nocobase/app-plugin-deployment/server/hosting';
