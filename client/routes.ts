@@ -1,5 +1,5 @@
 import databaseExplorerRoutes from './pages/settings/database-explorer/routes.js';
-import { Home } from 'lucide-react';
+import { Home, BriefcaseBusiness } from 'lucide-react';
 import personalSettingsRoutes from './pages/me/routes.js';
 import workflowSettingsRoutes from './pages/settings/workflows/routes.js';
 import settingsShellRoutes from './pages/settings/shell-routes.js';
@@ -18,6 +18,14 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
     name: 'home',
     navigation: { title: 'navigation.home', icon: Home },
     path: '/',
+  },
+  {
+    auth: 'required',
+    authz: { resource: { type: 'page', id: 'sales.portal' }, action: 'access' },
+    componentLoader: () => import('./pages/sales/index.js'),
+    name: 'sales-portal',
+    navigation: { title: 'navigation.sales', icon: BriefcaseBusiness },
+    path: '/sales',
   },
   {
     auth: 'guest',
