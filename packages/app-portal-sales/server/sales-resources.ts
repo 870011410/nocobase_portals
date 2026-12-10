@@ -1,4 +1,4 @@
-import { defineCompositeResource } from '@nocobase/authorization/core';
+import { defineCompositeResource, type CompositeResourceBuilder, type DataScopeValue } from '@nocobase/authorization/core';
 import { defineDatabasePermission } from '@nocobase/app-plugin-authorization/server';
 
 const customers = defineDatabasePermission((p) =>
@@ -11,7 +11,13 @@ const followUps = defineDatabasePermission((p) =>
   p.collection('salesFollowUps').read('*'),
 );
 
-export const salesPortalResource = defineCompositeResource(
+type SalesScopes = Record<"customers" | "opportunities" | "followUps", DataScopeValue>;
+
+export const salesPortalResource: CompositeResourceBuilder<{
+  view: SalesScopes;
+  create: SalesScopes;
+  edit: Pick<SalesScopes, "opportunities">;
+}> = defineCompositeResource(
   'sales.portal',
   (r) =>
     r

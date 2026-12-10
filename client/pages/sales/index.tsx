@@ -1,8 +1,5 @@
-import {
-  useApiClient,
-  useSubmission,
-  type Submission,
-} from '@nocobase/app-client';
+import { useSubmission, type Submission } from '@nocobase/app-client';
+import { usePortalApi } from '@nocobase/app-plugin-multi-portal/client/layout';
 import { useAuthentication } from '@nocobase/app-plugin-authentication/client';
 import { useCan } from '@nocobase/app-plugin-authorization/client';
 import { useTranslation } from '@nocobase/i18n/client';
@@ -44,7 +41,7 @@ const selectStyle =
 
 export default function SalesPage(): ReactElement {
   const { t } = useTranslation();
-  const api = useApiClient();
+  const api = usePortalApi();
   const { session } = useAuthentication();
   const userId = session?.user.id;
   const canView = useCan({ resource, action: 'view' }).can;
@@ -64,7 +61,7 @@ export default function SalesPage(): ReactElement {
     queryKey: ['salesWorkspace', userId],
     enabled: canView,
     queryFn: ({ signal }) =>
-      api.request<{ data: Workspace }>({ path: 'sales/workspace', signal }),
+      api.request<{ data: Workspace }>({ path: 'workspace', signal }),
   });
   const customers = workspace.data?.data.customers ?? [];
   const opportunities = workspace.data?.data.opportunities ?? [];
@@ -81,7 +78,7 @@ export default function SalesPage(): ReactElement {
     enabled: canView && Boolean(opportunity),
     queryFn: ({ signal }) =>
       api.request<{ data: FollowUp[] }>({
-        path: `sales/opportunities/${opportunityId}/followUps`,
+        path: `opportunities/${opportunityId}/followUps`,
         signal,
       }),
   });
@@ -218,7 +215,7 @@ export default function SalesPage(): ReactElement {
                       event.preventDefault();
                       void save(
                         customerSubmission,
-                        'sales/customers',
+                        'customers',
                         customerForm,
                         (id) => {
                           setCustomerForm(emptyCustomer);
@@ -360,7 +357,7 @@ export default function SalesPage(): ReactElement {
                         event.preventDefault();
                         void save(
                           opportunitySubmission,
-                          'sales/opportunities',
+                          'opportunities',
                           { title, amount: Number(amount), customerId },
                           (id) => {
                             setTitle('');
@@ -456,7 +453,7 @@ export default function SalesPage(): ReactElement {
                             if (!nextStage) return;
                             void save(
                               stageSubmission,
-                              `sales/opportunities/${opportunity.id}`,
+                              `opportunities/${opportunity.id}`,
                               { stage: nextStage },
                               () => {
                                 setNextStage(undefined);
@@ -507,7 +504,7 @@ export default function SalesPage(): ReactElement {
                             event.preventDefault();
                             void save(
                               followUpSubmission,
-                              `sales/opportunities/${opportunity.id}/followUps`,
+                              `opportunities/${opportunity.id}/followUps`,
                               { content: followUp },
                               () => {
                                 setFollowUp('');

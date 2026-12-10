@@ -8,7 +8,6 @@ const enUS = {
   // `./system/` so a template upgrade can replace it without touching the application's copy below.
   ...systemEnUS,
   ...fileUi,
-  navigation: { ...systemEnUS.navigation, sales: 'Sales' },
   sales: {
     title: 'Sales workspace',
     description: 'Customers, opportunities and follow-ups in one place.',

@@ -1,12 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import {
-  authenticationToken,
-  type AuthEnv,
-} from '@nocobase/app-plugin-authentication';
-import {
-  authorizationToken,
-  type AuthorizationEnv,
-} from '@nocobase/app-plugin-authorization/server';
+import { definePortalApiRoutes, type PortalApiEnv } from '@nocobase/app-plugin-multi-portal/server/http';
+import manifest from '../package.json' with { type: 'json' };
 import {
   databaseManagerToken,
   isUniqueConstraintViolation,
@@ -14,24 +8,23 @@ import {
 } from '@nocobase/db';
 import {
   ApiError,
-  apiErrorHandler,
+  type AppApiRouteContribution,
   apiValidator,
   dataResponse,
-  defineApiRoutes,
   describeRoute,
   executeIdempotentMutation,
   repositoryIdempotencyToken,
 } from '@nocobase/app-server/router';
-import type { Application } from '@nocobase/app-server/application';
+import type { AppPluginApplication } from "@nocobase/app-server/plugins";
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import {
   requireSalesRecord,
   salesAccess,
   salesStages,
-} from '../providers/sales.js';
+} from './providers/sales.js';
 
-type Env = AuthEnv & AuthorizationEnv;
+type Env = PortalApiEnv;
 const text = z.string().trim().min(1).max(255);
 const idParam = apiValidator('param', z.object({ id: z.uuid() }));
 const keyHeader = apiValidator(
@@ -48,24 +41,17 @@ function describe(
   return describeRoute({
     operationId,
     summary,
+    description: `Requires the sales.portal.${action} business action.`,
     tags: ['Sales'],
     'x-cli': { action: `sales.portal.${action}` },
     responses: { [status]: dataResponse(z.unknown()) },
   });
 }
 
-export default defineApiRoutes((app: Application) => {
+const routes: AppApiRouteContribution<AppPluginApplication> = definePortalApiRoutes({ manifest, createRouter: (app) => {
   const connection = app.container.resolve(databaseManagerToken).connection();
-  const authz = app.container.resolve(authorizationToken);
   const idempotency = app.container.resolve(repositoryIdempotencyToken);
   const router = new Hono<Env>();
-  router.onError(apiErrorHandler);
-  router.use(
-    '/sales/*',
-    app.container.resolve(authenticationToken).required(),
-    authz.middleware(),
-  );
-
   async function mutate(
     c: Context<Env>,
     key: string,
@@ -85,7 +71,7 @@ export default defineApiRoutes((app: Application) => {
       throw new ApiError({
         status: 'PERMISSION_DENIED',
         reason: 'SALES_SESSION_REQUIRED',
-        domain: 'sales',
+        domain: 'portalCenter',
         message: 'A signed-in user is required.',
       });
     try {
@@ -110,14 +96,14 @@ export default defineApiRoutes((app: Application) => {
       throw new ApiError({
         status: 'ALREADY_EXISTS',
         reason: 'SALES_RECORD_EXISTS',
-        domain: 'sales',
+        domain: 'portalCenter',
         message: 'A matching sales record already exists.',
       });
     }
   }
 
   router.get(
-    '/sales/workspace',
+    '/workspace',
     describe('salesWorkspace', 'Read customers and opportunities', 'view'),
     async (c) => {
       const access = await salesAccess(c.get('authz'), 'view');
@@ -129,7 +115,7 @@ export default defineApiRoutes((app: Application) => {
     },
   );
   router.get(
-    '/sales/opportunities/:id/followUps',
+    '/opportunities/:id/followUps',
     describe('salesFollowUps', 'List opportunity follow-ups', 'view'),
     idParam,
     async (c) => {
@@ -144,7 +130,7 @@ export default defineApiRoutes((app: Application) => {
     },
   );
   router.post(
-    '/sales/customers',
+    '/customers',
     describe('salesCreateCustomer', 'Create customer', 'create', 201),
     keyHeader,
     apiValidator(
@@ -177,7 +163,7 @@ export default defineApiRoutes((app: Application) => {
     },
   );
   router.post(
-    '/sales/opportunities',
+    '/opportunities',
     describe('salesCreateOpportunity', 'Create opportunity', 'create', 201),
     keyHeader,
     apiValidator(
@@ -213,7 +199,7 @@ export default defineApiRoutes((app: Application) => {
     },
   );
   router.post(
-    '/sales/opportunities/:id/followUps',
+    '/opportunities/:id/followUps',
     describe('salesCreateFollowUp', 'Record follow-up', 'create', 201),
     idParam,
     keyHeader,
@@ -252,7 +238,7 @@ export default defineApiRoutes((app: Application) => {
     },
   );
   router.patch(
-    '/sales/opportunities/:id',
+    '/opportunities/:id',
     describe('salesUpdateOpportunity', 'Edit opportunity stage', 'edit'),
     idParam,
     keyHeader,
@@ -277,5 +263,7 @@ export default defineApiRoutes((app: Application) => {
       return c.json({ data });
     },
   );
-  return new Hono().route('/', router);
-});
+  return router;
+} });
+
+export default routes;

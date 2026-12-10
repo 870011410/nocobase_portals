@@ -4,9 +4,11 @@ import {
 } from '@nocobase/app-plugin-authorization/server';
 import { AuthorizationDeniedError } from '@nocobase/authorization/core';
 import { ServiceProvider } from '@nocobase/service-provider';
-import type { Application } from '@nocobase/app-server/application';
+import type { AppPluginApplication } from '@nocobase/app-server/plugins';
 import { ApiError } from '@nocobase/app-server/router';
-import type { DatabaseConnection } from '@nocobase/db';
+import type { DatabaseConnection, ScopedRepository } from '@nocobase/db';
+import { portalCenterServiceToken } from '@nocobase/app-plugin-multi-portal/server';
+import manifest from '../../package.json' with { type: 'json' };
 import { salesPortalResource } from '../sales-resources.js';
 
 export const salesStages = [
@@ -27,7 +29,7 @@ type SalesCollection = keyof typeof collectionTitles;
 export async function salesAccess(
   authorization: AuthorizationContext,
   action: 'view' | 'create' | 'edit',
-) {
+): Promise<(connection: DatabaseConnection, collection: SalesCollection) => ScopedRepository> {
   const decision = await authorization.authorize({
     resource: { type: 'composite', id: 'sales.portal' },
     action,
@@ -43,19 +45,18 @@ export async function salesAccess(
 export async function requireSalesRecord(
   repository: ReturnType<Awaited<ReturnType<typeof salesAccess>>>,
   id: string,
-) {
+): Promise<void> {
   const record = await repository.findOne({ filter: { id } });
   if (!record)
     throw new ApiError({
       status: 'NOT_FOUND',
       reason: 'SALES_RECORD_NOT_FOUND',
-      domain: 'sales',
+      domain: 'portalCenter',
       message: 'The sales record is unavailable.',
     });
-  return record;
 }
 
-export default class SalesProvider extends ServiceProvider<Application> {
+export default class SalesProvider extends ServiceProvider<AppPluginApplication> {
   readonly name = 'app/sales';
 
   override async boot(): Promise<void> {
@@ -63,12 +64,9 @@ export default class SalesProvider extends ServiceProvider<Application> {
     for (const [name, title] of Object.entries(collectionTitles)) {
       authz.database.collections.add({ name, title });
     }
-    const reference = authz.compositeResources.define(salesPortalResource);
-    authz.ui.sections.add({
-      name: 'sales',
-      title: 'Sales',
-      parent: 'business',
-    });
-    authz.ui.place(reference, { section: 'sales' });
+    authz.compositeResources.define(salesPortalResource);
+    this.app.container.resolve(portalCenterServiceToken).placeActions(manifest, [
+      { type: 'composite', id: 'sales.portal' },
+    ]);
   }
 }

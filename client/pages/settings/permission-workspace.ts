@@ -24,5 +24,4 @@ export const permissionWorkspaceSelection: PermissionWorkspaceSelection = {
       },
     },
   ],
-  pages: { 'sales-portal': { primary: ['sales.portal'] } },
 };

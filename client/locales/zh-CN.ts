@@ -6,7 +6,6 @@ const zhCN: AppResource = {
   // The template's own copy; see `./en-US.ts`.
   ...systemZhCN,
   ...fileUi,
-  navigation: { ...systemZhCN.navigation, sales: '销售门户' },
   sales: {
     title: '销售工作台',
     description: '统一管理客户、商机和跟进记录。',
