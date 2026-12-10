@@ -7,5 +7,21 @@ import type { PermissionWorkspaceSelection } from '@nocobase/app-plugin-authoriz
  * .agents/skills/nocobase-app-development/references/authorization.md for the role editor example.
  */
 export const permissionWorkspaceSelection: PermissionWorkspaceSelection = {
-  business: [],
+  business: [
+    {
+      type: 'composite',
+      id: 'sales.portal',
+      actions: ['view', 'create', 'edit'],
+      actionDescriptions: {
+        view: { key: 'sales.permission.view' },
+        create: { key: 'sales.permission.create' },
+        edit: { key: 'sales.permission.edit' },
+      },
+      scopeTitles: {
+        salesCustomers: { key: 'sales.customers' },
+        salesOpportunities: { key: 'sales.opportunities' },
+        salesFollowUps: { key: 'sales.followUps' },
+      },
+    },
+  ],
 };

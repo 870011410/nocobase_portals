@@ -25,6 +25,7 @@ import notification from '@nocobase/app-plugin-notification/client';
 import scheduler from '@nocobase/app-plugin-scheduler/client';
 import file from '@nocobase/app-plugin-file/client';
 import mail from '@nocobase/app-plugin-mail/client';
+import sales from '@nocobase/app-portal-sales/client';
 
 const auditLabels = defineClientPlugin({
   packageName: '@nocobase/audit',
@@ -59,6 +60,7 @@ const clientPlugins: AppClientPlugins = defineClientPlugins([
   clusterReadiness(),
   multiPortal(),
   foundation(),
+  sales({ overview: () => import('./pages/sales/index.js') }),
 ]);
 
 export default clientPlugins;
