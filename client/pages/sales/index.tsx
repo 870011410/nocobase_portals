@@ -4,8 +4,9 @@ import { useAuthentication } from '@nocobase/app-plugin-authentication/client';
 import { useCan } from '@nocobase/app-plugin-authorization/client';
 import { useTranslation } from '@nocobase/i18n/client';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRightIcon, PlusIcon, RefreshCwIcon } from 'lucide-react';
+import { ChevronRightIcon, PlusIcon } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
+import { ListFeedbackActions } from '#components/list-feedback';
 import { PageContainer } from '#components/page-container';
 import { PageHeader } from '#components/page-header';
 import { PendingButton } from '#components/pending-button';
@@ -143,20 +144,6 @@ export default function SalesPage(): ReactElement {
       <PageHeader
         title={t('sales.title')}
         description={t('sales.description')}
-        actions={
-          canView && (
-            <Button
-              variant='outline'
-              onClick={() => {
-                void workspace.refetch();
-                if (opportunity) void followUps.refetch();
-              }}
-            >
-              <RefreshCwIcon data-icon='inline-start' />
-              {t('sales.refresh')}
-            </Button>
-          )
-        }
       />
       {!canView && (
         <p className='text-muted-foreground'>{t('sales.noAccess')}</p>
@@ -165,9 +152,16 @@ export default function SalesPage(): ReactElement {
         <p role='status'>{t('sales.loading')}</p>
       )}
       {workspace.isError && (
-        <p role='alert' className='text-destructive'>
-          {t('sales.loadError')}
-        </p>
+        <>
+          <p role='alert' className='text-destructive'>
+            {t('sales.loadError')}
+          </p>
+          <ListFeedbackActions
+            state='failed'
+            busy={workspace.isFetching}
+            onRetry={() => void workspace.refetch()}
+          />
+        </>
       )}
       {message && (
         <p
@@ -536,9 +530,16 @@ export default function SalesPage(): ReactElement {
                         <p role='status'>{t('sales.loading')}</p>
                       )}
                       {followUps.isError && (
-                        <p role='alert' className='text-destructive'>
-                          {t('sales.loadError')}
-                        </p>
+                        <>
+                          <p role='alert' className='text-destructive'>
+                            {t('sales.loadError')}
+                          </p>
+                          <ListFeedbackActions
+                            state='failed'
+                            busy={followUps.isFetching}
+                            onRetry={() => void followUps.refetch()}
+                          />
+                        </>
                       )}
                       {followUps.data?.data.length === 0 && (
                         <p className='text-sm text-muted-foreground'>

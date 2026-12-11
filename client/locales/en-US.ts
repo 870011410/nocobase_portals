@@ -11,7 +11,6 @@ const enUS = {
   sales: {
     title: 'Sales workspace',
     description: 'Customers, opportunities and follow-ups in one place.',
-    refresh: 'Refresh',
     stageSummary: 'Opportunity stages',
     customers: 'Customers',
     opportunities: 'Opportunities',
@@ -35,7 +34,7 @@ const enUS = {
     saved: 'Saved',
     noAccess: 'You do not have permission to view sales records.',
     loading: 'Loading…',
-    loadError: 'Could not load sales records. Refresh to try again.',
+    loadError: 'Could not load sales records.',
     saveError:
       'Could not confirm the save. Check your input and retry with the same values.',
     allStages: 'All stages',
