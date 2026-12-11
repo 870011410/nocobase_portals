@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type BrowserContext } from '@playwright/test';
 
 const appUrl = process.env.APP_URL;
 const username = process.env.E2E_USERNAME;
@@ -9,15 +9,29 @@ test.skip(
   'Set APP_URL, E2E_USERNAME and E2E_PASSWORD for the isolated app.',
 );
 
-test.beforeEach(async ({ page }) => {
+let cookies: Awaited<ReturnType<BrowserContext['cookies']>>;
+
+test.beforeAll(async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'en-US' });
+  try {
+    const page = await context.newPage();
+    await page.goto(new URL('login', appUrl).href);
+    await page
+      .getByRole('textbox', { name: 'Username or email' })
+      .fill(username!);
+    await page.getByLabel('Password', { exact: true }).fill(password!);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page.getByTestId('agent-header-button')).toBeVisible();
+    cookies = await context.cookies();
+  } finally {
+    await context.close();
+  }
+});
+
+test.beforeEach(async ({ page, context }) => {
+  await context.addCookies(cookies);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(new URL('login', appUrl).href);
-  await page
-    .getByRole('textbox', { name: 'Username or email' })
-    .fill(username!);
-  await page.getByLabel('Password', { exact: true }).fill(password!);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByTestId('agent-header-button')).toBeVisible();
+  await page.goto(appUrl!);
 });
 
 test('opens the Agent panel from the launcher and the keyboard', async ({
@@ -42,12 +56,14 @@ test('opens the usage calendar and prices on demand', async ({ page }) => {
   await page.getByTestId('usage-tab-prices').click();
   await expect(page).toHaveURL(/\?tab=prices$/);
   await expect(
-    page.getByTestId('usage-prices').getByRole('table'),
+    page
+      .getByTestId('usage-prices')
+      .getByRole('heading', { name: 'Runtime (coding tools)' }),
   ).toBeVisible();
 });
 
 test('renders the skill preview when its tab is opened', async ({ page }) => {
-  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(new URL('settings/skills/new', appUrl).href);
   await page.getByRole('tab', { name: 'Preview', exact: true }).click();
   await expect(
