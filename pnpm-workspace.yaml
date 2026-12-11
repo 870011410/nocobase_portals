@@ -10,10 +10,10 @@ allowBuilds:
   node-liblzma: false
 
 # The application stays at the workspace root; reusable internal packages live below packages/.
-packages: ['packages/*']
+packages: [ 'packages/*' ]
 
 # Use msgpackr without its optional native accelerator or platform binary packages.
-ignoredOptionalDependencies: [msgpackr-extract]
+ignoredOptionalDependencies: [ msgpackr-extract ]
 
 # Install dependencies explicitly instead of during dev/build/start.
 # create-app installs them initially; run pnpm install after changing dependencies.
@@ -30,3 +30,6 @@ trustLockfile: true
 # dependency from stopping the install with a red error before anything is even running.
 # See https://pnpm.io/settings/build#strictdepbuilds.
 strictDepBuilds: false
+
+patchedDependencies:
+  '@nocobase/app-plugin-agents@2.0.0-beta.27': patches/@nocobase__app-plugin-agents@2.0.0-beta.27.patch
