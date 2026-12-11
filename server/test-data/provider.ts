@@ -60,11 +60,11 @@ export default class QualityDataProvider extends ServiceProvider<Application> {
       filename &&
       (await realpath(path.resolve(storage, filename))) ===
         path.join(storage, 'database.sqlite');
-    const postgres =
-      db?.dialect === 'postgres' &&
+    const localDatabase =
+      (db?.dialect === 'postgres' || db?.dialect === 'mysql') &&
       loopback(db.host) &&
       /^quality_[a-z0-9_]+$/.test(db.database ?? '');
-    if ((!sqlite && !postgres) || config.get('database.default') !== 'main')
+    if ((!sqlite && !localDatabase) || config.get('database.default') !== 'main')
       throw new Error('Use dedicated local quality database');
     const directory = paths.storage('quality');
     await mkdir(directory, { recursive: true, mode: 0o700 });
