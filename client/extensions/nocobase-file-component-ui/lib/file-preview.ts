@@ -75,7 +75,7 @@ const OFFICE_MIME_TYPES: ReadonlySet<string> = new Set([
   'application/vnd.oasis.opendocument.text-template',
 ]);
 
-export function fileExtension(filename: string): string {
+function fileExtension(filename: string): string {
   const dot = filename.lastIndexOf('.');
   return dot < 0 ? '' : filename.slice(dot).toLowerCase();
 }
