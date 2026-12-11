@@ -67,10 +67,25 @@ export async function generatePerformance(
   };
   const q = db.query;
   for (const [table, fixtures] of Object.entries(rows)) {
-    const existing = new Set(
-      (await q.selectFrom(table).select('id').execute()).map((r) => r.id),
-    );
-    const missing = fixtures.filter((r) => !existing.delete(r.id));
+    const relation =
+      table === 'salesOpportunities'
+        ? 'customerId'
+        : table === 'salesFollowUps'
+          ? 'opportunityId'
+          : undefined;
+    const stored = await q
+      .selectFrom(table)
+      .select(relation ? ['id', relation] : ['id'])
+      .execute();
+    const existing = new Map(stored.map((row) => [row.id, row]));
+    const missing = fixtures.filter((row) => {
+      const previous = existing.get(row.id);
+      if (!previous) return true;
+      if (relation && previous[relation] !== Reflect.get(row, relation))
+        throw new Error('Performance relationship changed in ' + table);
+      existing.delete(row.id);
+      return false;
+    });
     if (existing.size) throw new Error(`Unrelated business data in ${table}`);
     for (let offset = 0; offset < missing.length; offset += 150) {
       await q
@@ -105,15 +120,21 @@ export async function generatePerformance(
     values: Record<string, unknown>,
     pk = 'id',
   ) {
-    if (
-      !(await q
-        .selectFrom(table)
-        .select(pk)
-        .where(pk, '=', values[pk])
-        .executeTakeFirst())
-    ) {
-      await q.insertInto(table).values(values).execute();
-    }
+    const bindings = Object.keys(values).filter(
+      (field) =>
+        field === 'key' ||
+        field.endsWith('Id') ||
+        field === 'tokenHash' ||
+        field === 'status',
+    );
+    const existing = await q
+      .selectFrom(table)
+      .select([pk, ...bindings.filter((field) => field !== pk)])
+      .where(pk, '=', values[pk])
+      .executeTakeFirst();
+    if (!existing) await q.insertInto(table).values(values).execute();
+    else if (bindings.some((field) => existing[field] !== values[field]))
+      throw new Error('Performance binding changed in ' + table);
   }
   await add('user', {
     id: identityId,
@@ -196,6 +217,7 @@ export async function generatePerformance(
     email: 'perf-invite@example.invalid',
     invitedById: userId,
     tokenHash: digest(token),
+    status: 'pending',
     roleScopes: '{}',
     summary: '[]',
     data: '{}',
