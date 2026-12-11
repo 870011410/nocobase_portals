@@ -1,3 +1,4 @@
+import { Hono } from 'hono';
 import { AuditProvider } from '@nocobase/audit/runtime';
 import type { Application } from '@nocobase/app-server/application';
 import { DatabaseProvider } from '@nocobase/app-server/database';
@@ -18,7 +19,12 @@ import {
   SessionProvider,
   sessionHttpMiddleware,
 } from '@nocobase/app-server/session';
-import { healthCheckApiRoutes } from '@nocobase/app-server/router';
+import { authenticationToken } from '@nocobase/app-plugin-authentication';
+import {
+  ApiError,
+  defineApiRoutes,
+  healthCheckApiRoutes,
+} from '@nocobase/app-server/router';
 import {
   createAppFromRuntime,
   type AppRuntimeContext,
@@ -49,6 +55,27 @@ export function createApp(runtime: AppRuntimeContext): Application {
   app.addHttpMiddleware(sessionHttpMiddleware);
   app.addHttpMiddleware(i18nHttpMiddleware);
   app.addRoutes(healthCheckApiRoutes);
+  // Require a session before the authentication plugin dispatches its catch-all route.
+  app.addRoutes(
+    defineApiRoutes(() => {
+      const auth = app.container.resolve(authenticationToken);
+      return new Hono().post('/auth/sign-out', async (context, next) => {
+        const session = await auth.getSession(context.req.raw.headers, {
+          disableRefresh: true,
+          disableCookieCache: true,
+        });
+        if (!session || session.credential) {
+          throw new ApiError({
+            status: 'UNAUTHENTICATED',
+            reason: 'AUTHENTICATION_REQUIRED',
+            domain: 'authentication',
+            message: 'Authentication required.',
+          });
+        }
+        await next();
+      });
+    }),
+  );
   app.addRuntimeContributions(runtime);
   app.addRoutes(spaRootRoutes);
   app.addServiceProvider(AuditProvider);

@@ -131,7 +131,18 @@ test('saved roles control direct API access while account basics remain usable',
       )
     ).status,
   ).toBe(200);
+  const readMember = async () => {
+    const response = await admin.fetch(`/users/${member.id}`);
+    expect(response.status).toBe(200);
+    return response.json();
+  };
+  const before = await readMember();
+  expect((await testApp.request('/auth/sign-out', json({}))).status).toBe(401);
+  expect(await readMember()).toEqual(before);
+  expect((await session.fetch('/users/me/preferences')).status).toBe(200);
   expect((await session.fetch('/auth/sign-out', json({}))).status).toBe(200);
+  expect((await session.fetch('/users/me/preferences')).status).toBe(401);
+  expect((await session.fetch('/auth/sign-out', json({}))).status).toBe(401);
   session = await signIn(testApp, {
     username: 'membercase',
     password: 'Changed-test-123!',
