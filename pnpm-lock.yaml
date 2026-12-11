@@ -4,19 +4,23 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  officeparser>pdfjs-dist: 6.2.108
+  tar: 8.0.2
+
 importers:
 
   .:
     dependencies:
       '@nocobase/app-cli':
         specifier: 1.0.0-beta.46
-        version: 1.0.0-beta.46(5ef188c3083a3b9c8beac574d8d8c615)
+        version: 1.0.0-beta.46(432271db6b9c76d91d5ab2b7961fcbf8)
       '@nocobase/app-plugin-agents':
         specifier: 2.0.0-beta.27
-        version: 2.0.0-beta.27(14d3e8258001abb542cb6666b695de58)
+        version: 2.0.0-beta.27(45e9dec21c0302b6556c0cb00e5dbaae)
       '@nocobase/app-plugin-api-keys':
         specifier: 1.0.0-beta.33
-        version: 1.0.0-beta.33(e92a49ab803cf1a2c4642f0e25ad5edf)
+        version: 1.0.0-beta.33(5913e02133710c6ab044c0b7a62ddd43)
       '@nocobase/app-plugin-authentication':
         specifier: 2.0.0-beta.29
         version: 2.0.0-beta.29(89425c1bfdec07f248c02fc1fd7c03a3)
@@ -70,7 +74,7 @@ importers:
         version: 1.0.0-beta.23(@nocobase/app-plugin-authentication@2.0.0-beta.29(89425c1bfdec07f248c02fc1fd7c03a3))(@nocobase/app-plugin-notification@2.0.0-beta.15(e1356ab3f380a317a36d8cfaa3f5bca7))(@nocobase/app-server@5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.24)(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
       '@nocobase/app-plugin-scheduler':
         specifier: 1.0.0-beta.30
-        version: 1.0.0-beta.30(f7fd004fff4694cbb4a15845c37a9d4c)
+        version: 1.0.0-beta.30(4737bfd1e36ea6ccb62b71cba2653398)
       '@nocobase/app-plugin-users':
         specifier: 2.0.0-beta.27
         version: 2.0.0-beta.27(9b761cfc738de57b8d0f5502587ef06a)
@@ -167,7 +171,7 @@ importers:
         version: 4.0.0-beta.17(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.24)(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@nocobase/app-plugin-approval':
         specifier: 1.0.0-beta.16
-        version: 1.0.0-beta.16(a4f27407fff3a6b44ff82e02a70e33ef)
+        version: 1.0.0-beta.16(fd25a5556c51fd499059909b3d1c9b89)
       '@nocobase/app-plugin-caching-redis':
         specifier: 0.0.2-beta.2
         version: 0.0.2-beta.2(@nocobase/app-server@5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a))(@nocobase/caching@1.0.0-beta.5)(@nocobase/service-provider@0.0.2-beta.2)(supports-color@8.1.1)
@@ -176,7 +180,7 @@ importers:
         version: 0.0.2-beta.3(@nocobase/app-plugin-concurrency@0.1.0-beta.5(@nocobase/app-server@5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a))(@nocobase/concurrency@0.1.0-beta.1)(@nocobase/service-provider@0.0.2-beta.2))(@nocobase/app-server@5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a))(@nocobase/concurrency@0.1.0-beta.1)(@nocobase/service-provider@0.0.2-beta.2)(supports-color@8.1.1)
       '@nocobase/app-plugin-deployment':
         specifier: 0.1.0-beta.12
-        version: 0.1.0-beta.12(1626844bbca828ad04f4b38c679f804a)
+        version: 0.1.0-beta.12(4b56880306b1b0c8e32e01f0ea821ed0)
       '@nocobase/app-plugin-identity-provider':
         specifier: 1.0.0-beta.8
         version: 1.0.0-beta.8(4a2343fc29c3390c406cbf9ac4377d7a)
@@ -185,7 +189,7 @@ importers:
         version: 0.1.0-beta.4(@nocobase/app-server@5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a))(@nocobase/jobs@1.0.0-beta.8)(@nocobase/service-provider@0.0.2-beta.2)(pg@8.23.1)(supports-color@8.1.1)
       '@nocobase/app-plugin-knowledge':
         specifier: 0.1.0-beta.27
-        version: 0.1.0-beta.27(ea42e97fc88a3b8d58d690f050c2cabc)
+        version: 0.1.0-beta.27(1f459b053e88a3f01b6b6b2247eb1f58)
       '@nocobase/app-plugin-lifecycle-coordination':
         specifier: 0.1.0-beta.2
         version: 0.1.0-beta.2(@nocobase/app-server@5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a))(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1)))(@nocobase/lifecycle@0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1)))(@nocobase/jobs@1.0.0-beta.8)(react@19.3.1))
@@ -194,7 +198,7 @@ importers:
         version: 0.1.0-beta.2(@nocobase/app-server@5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a))(@nocobase/message-broker@0.1.0-beta.1(vitest@4.1.12))(@nocobase/service-provider@0.0.2-beta.2)
       '@nocobase/app-plugin-multi-app':
         specifier: 1.0.0-beta.11
-        version: 1.0.0-beta.11(833fac8855a5ad2fa1ce84c3c4819c1c)
+        version: 1.0.0-beta.11(3cdffde655e0a78c5a5431e48a921b4f)
       '@nocobase/app-plugin-notification-web-push':
         specifier: 0.1.0-beta.15
         version: 0.1.0-beta.15(2e8d08b26a0eea280413c6ae53c81b77)
@@ -209,7 +213,7 @@ importers:
         version: 0.1.0-beta.4(@nocobase/app-server@5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a))(@nocobase/realtime@1.0.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(supports-color@8.1.1)
       '@nocobase/app-plugin-snowflake-worker':
         specifier: 0.1.0-beta.5
-        version: 0.1.0-beta.5(@nocobase/app-cli@1.0.0-beta.46(5ef188c3083a3b9c8beac574d8d8c615))(@nocobase/app-server@5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a))(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1)))(@nocobase/service-provider@0.0.2-beta.2)(@oclif/core@4.14.0)
+        version: 0.1.0-beta.5(@nocobase/app-cli@1.0.0-beta.46(432271db6b9c76d91d5ab2b7961fcbf8))(@nocobase/app-server@5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a))(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1)))(@nocobase/service-provider@0.0.2-beta.2)(@oclif/core@4.14.0)
       '@nocobase/app-plugin-table-views':
         specifier: 0.1.0-beta.1
         version: 0.1.0-beta.1(e4f74672769445bcbe4791b44d87b824)
@@ -227,7 +231,7 @@ importers:
         version: 0.1.0-beta.81(@playwright/test@1.65.2)(prettier@3.10.2)
       '@nocobase/app-testing':
         specifier: 0.1.0-beta.11
-        version: 0.1.0-beta.11(c90fc9d27e94bace715f365d569e99ed)
+        version: 0.1.0-beta.11(0ec962e61140263f38d639fc7887efe8)
       '@nocobase/app-websocket':
         specifier: 0.1.0-beta.1
         version: 0.1.0-beta.1
@@ -257,7 +261,7 @@ importers:
         version: 0.1.0-beta.6(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1)))(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1))
       '@nocobase/deploy-cli':
         specifier: 0.1.0-beta.3
-        version: 0.1.0-beta.3(@nocobase/app-cli@1.0.0-beta.46(5ef188c3083a3b9c8beac574d8d8c615))(@nocobase/app-plugin-deployment@0.1.0-beta.12(1626844bbca828ad04f4b38c679f804a))
+        version: 0.1.0-beta.3(@nocobase/app-cli@1.0.0-beta.46(432271db6b9c76d91d5ab2b7961fcbf8))(@nocobase/app-plugin-deployment@0.1.0-beta.12(4b56880306b1b0c8e32e01f0ea821ed0))
       '@nocobase/dev-config':
         specifier: 0.1.0-beta.30
         version: 0.1.0-beta.30(@tailwindcss/vite@4.3.5(vite@6.4.6(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15)(yaml@2.9.1)))(@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.2)(vitest@4.1.12))(@testing-library/react@16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@vitejs/plugin-react@4.7.0(supports-color@8.1.1)(vite@6.4.6(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15)(yaml@2.9.1)))(jsdom@30.1.3(@noble/hashes@2.3.0))(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)(vite@6.4.6(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@4.1.12)
@@ -427,8 +431,8 @@ importers:
         specifier: ^4.1.4
         version: 4.3.5
       tar:
-        specifier: ^7.5.22
-        version: 7.5.24
+        specifier: 8.0.2
+        version: 8.0.2
       tsc-alias:
         specifier: ^1.9.2
         version: 1.9.12
@@ -486,7 +490,7 @@ importers:
         version: 1.0.0-beta.44(9b4501fb54995200a2993945d248ac96)
       '@nocobase/app-testing':
         specifier: 0.1.0-beta.11
-        version: 0.1.0-beta.11(c90fc9d27e94bace715f365d569e99ed)
+        version: 0.1.0-beta.11(0ec962e61140263f38d639fc7887efe8)
       '@nocobase/dev-config':
         specifier: 0.1.0-beta.30
         version: 0.1.0-beta.30(@tailwindcss/vite@4.3.5(vite@6.4.6(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15)(yaml@2.9.1)))(@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.2)(vitest@4.1.12))(@testing-library/react@16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@vitejs/plugin-react@4.7.0(supports-color@8.1.1)(vite@6.4.6(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15)(yaml@2.9.1)))(jsdom@30.1.3(@noble/hashes@2.3.0))(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)(vite@6.4.6(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@4.1.12)
@@ -1651,10 +1655,6 @@ packages:
   '@ioredis/commands@1.10.0':
     resolution: {integrity: sha512-UmeW7z4LfctwoQ5wkhVzgq8tXkreED2xZGpX+Bg+zA+WJFZCT6c062AfCK/Dfk81xZnnwdhJCUMkitihRaoC2Q==}
 
-  '@isaacs/fs-minipass@4.0.1':
-    resolution: {integrity: sha512-wgm9Ehl2jpeqP3zw/7mo3kRHFp5MEDhqAdwy1fTGkHAwnkGOVsgpvQhL8B5n1qlb01jV3n/bI0ZfZp5lWA1k4w==}
-    engines: {node: '>=18.0.0'}
-
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
 
@@ -1705,79 +1705,79 @@ packages:
     resolution: {integrity: sha512-+dFfxiExDbgLF9rvHgEHbgXUwtl2aGjHNcnPZpnlakm8CSqGj6a47tOJhHAvyk2dwiwZurvtszEtmfrfn3iI5g==}
     engines: {node: '>=20'}
 
-  '@napi-rs/canvas-android-arm64@0.1.100':
-    resolution: {integrity: sha512-hjhCKhntPv9+t4ckHymdx0phYNcVW+GKQR6Lzw2zE+pOVjOplSmtx9nNNknTjbEDLcuLZqA1y8ufKg1XfgftzQ==}
+  '@napi-rs/canvas-android-arm64@1.2.1':
+    resolution: {integrity: sha512-CtM+0Xieqc8jMyIm6sPLbnvDut4/BmSAP+HQnbbwPcw3ZG+bY1NhwndtpOzAPcNbIPyWuiShSF99/Ja7vYeXbw==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [android]
 
-  '@napi-rs/canvas-darwin-arm64@0.1.100':
-    resolution: {integrity: sha512-2PcswRaC7Ly645DGt88///zuFDhJxJYdKAs1uU3mfk1atYkXufgcgLfBpk6Tm12nCQBaNt1wpybuPZ4qOhTo8A==}
+  '@napi-rs/canvas-darwin-arm64@1.2.1':
+    resolution: {integrity: sha512-DazlaWwTa1xIdROpA8e95ttU4yNedl6brXbqBm+upoQ/1WIpmDu4zwanYp6ftGIbrjMld/OjJK15kFrDPWLoEQ==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [darwin]
 
-  '@napi-rs/canvas-darwin-x64@0.1.100':
-    resolution: {integrity: sha512-ePNZtj7pNIva/siZMg+HmbeozkIjqUIYdoymH8HaA3qK7LfzFN4WMBM8G6HQ9ZC+H3+Dnn5pqtiXpgLykaPOhw==}
+  '@napi-rs/canvas-darwin-x64@1.2.1':
+    resolution: {integrity: sha512-XU9zFjeRusfeP49/Dk4CNqvMzxOiBtrl6Qoyndp2Wxk0LhJxgiUhhSMGLIripipZZKfKJOo1h/k8FswMVk0PuA==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [darwin]
 
-  '@napi-rs/canvas-linux-arm-gnueabihf@0.1.100':
-    resolution: {integrity: sha512-d5cDB48oWFGU8/XPhUOFAlySgb/VAu7D+s8fi55K1Pcfg8aPplHWqMgibhVLU8ky7Pyg/fuiVLz4Nf3JrSTuUA==}
+  '@napi-rs/canvas-linux-arm-gnueabihf@1.2.1':
+    resolution: {integrity: sha512-24R1MI8ZcWSrqU5rD+hRelWsoExMc4Bo8vRbIIge4f5X97P4pvrPMIMV0e5szSyU9y5aF8gA+CCXwWWRwFthYg==}
     engines: {node: '>= 10'}
     cpu: [arm]
     os: [linux]
 
-  '@napi-rs/canvas-linux-arm64-gnu@0.1.100':
-    resolution: {integrity: sha512-rDxgxRu69RvDlX/bh9o22DxLsGr8EqsNgotL9+RwQE1S0b0cqeatqsw6aW45mukm0B42DIAaAacKaYQ8cqS1nw==}
+  '@napi-rs/canvas-linux-arm64-gnu@1.2.1':
+    resolution: {integrity: sha512-2pxxAlQ3wTYxqZnuqXhQbE4sTvLC1/dYkuPpudggCgvQXRb6KYm6K01UAL2kWqpkTqFmy6kHfIjLJ/86vQhOnQ==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@napi-rs/canvas-linux-arm64-musl@0.1.100':
-    resolution: {integrity: sha512-K3mDW66N+xT2/V439u1alFANiBUjdEx2gLiNYnCmUsva5jZMxWTjafBYwTzYK+EMFMHrUoabuU+T1BIP5CgbYQ==}
+  '@napi-rs/canvas-linux-arm64-musl@1.2.1':
+    resolution: {integrity: sha512-+Ksk8ilbmbA4oMu+BfOL/WZMeDY0Z40TblthqS8Ssr6K7MFXh9707O1H3uJcVx3H7plXWsDuycGai20FBRO0sg==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@napi-rs/canvas-linux-riscv64-gnu@0.1.100':
-    resolution: {integrity: sha512-mooqUBTIsccZpnoQC4NgrC1v6C1vof39etLNMnBwCY+p0gajWJvAHLGQ6g/gGyS5YrpDW+GefSN4+Cvcr08UWw==}
+  '@napi-rs/canvas-linux-riscv64-gnu@1.2.1':
+    resolution: {integrity: sha512-B7Y0cljUn/kTmDiSJ7q94axEvQMJLoJZX8FDf8+JdvAkQiUR2tHnDomGIxtHsvXGmzf3UE736YdtvNLEfCDjdg==}
     engines: {node: '>= 10'}
     cpu: [riscv64]
     os: [linux]
     libc: [glibc]
 
-  '@napi-rs/canvas-linux-x64-gnu@0.1.100':
-    resolution: {integrity: sha512-1eCvkDCazm7FFhsT7DfGOdSaHgZVK3bt/dSBl5EWHOWmnz+I7j8tPseJqqD81NF+MH21jKUK4wQSDjN0mdhnTg==}
+  '@napi-rs/canvas-linux-x64-gnu@1.2.1':
+    resolution: {integrity: sha512-1/7y8Yx589PcQE8Xuvc0ZLRwEsjA1FonfV+ZWUS4s+pwI6Aa5i+VHUhAv+pR1692A+mIjuaH5FpH89+CFK0Nng==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@napi-rs/canvas-linux-x64-musl@0.1.100':
-    resolution: {integrity: sha512-20arT6lnI19S68qNlii73TSEDbECNgzMz2EpldC1V3mZFuRkeujXkcebRk0LRJe9SEUAooYiLokfMViY8IX7yA==}
+  '@napi-rs/canvas-linux-x64-musl@1.2.1':
+    resolution: {integrity: sha512-fiO90vFdt9Kq3v+sPHSczzbpRi2CTMx6NQdfD31zfJFeouXVR8EeiGyHpXuV5wwE6ui7IQLmVTHq7Uz3V0xq/w==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@napi-rs/canvas-win32-arm64-msvc@0.1.100':
-    resolution: {integrity: sha512-DZFFT1wIAg37LJw37yhMRFfjATd3vTQzjZ1Yki8u2vhO6Hi5VE6BVaGQ1aaDu7xb4iMErz+9EOwjpS7xcxFeBw==}
+  '@napi-rs/canvas-win32-arm64-msvc@1.2.1':
+    resolution: {integrity: sha512-COZrzxhGGpWwP+3xMtppDz3J7ycLKsIZfClKxAmJRZFR5sVmiujy+ShnMyzmQtzTzpFInxkzQ35maAxYjR88kA==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [win32]
 
-  '@napi-rs/canvas-win32-x64-msvc@0.1.100':
-    resolution: {integrity: sha512-MyT1j3mHC2+Lu4pBi9mKyMJhtP6U7k7EldY7sj/uS5gJA65gTXt8MefJQXLJo5d/vZbuWmfxzkEUNc/urV3pHA==}
+  '@napi-rs/canvas-win32-x64-msvc@1.2.1':
+    resolution: {integrity: sha512-oPzPLrFlox/NAcqVVT8mHaXF0FsQ2XXX3nWy/l5yV/NksxBf9V/nnCes+O5fz+xzzwDNVjL5EOk7+siz5HmfCA==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [win32]
 
-  '@napi-rs/canvas@0.1.100':
-    resolution: {integrity: sha512-xglYA6q3XO5P3BNJYxVZ1IV7DLVjp1Py6nwag88YntrS+3vKHyYcMqXVS4ZztJmwz2uGvz1FWhI/4LgbR5uQDA==}
+  '@napi-rs/canvas@1.2.1':
+    resolution: {integrity: sha512-dTFJYKi4eE9Yr9FlLi7hN/Q+15VVmpnA1HrKkTzGQuWiVw5MWBL2reLXAaXUMENmzKxtlqYCtCp1NIeQqx+uEA==}
     engines: {node: '>= 10'}
 
   '@noble/ciphers@2.5.0':
@@ -1825,7 +1825,7 @@ packages:
       '@nocobase/db': ^1.0.0-beta.32
       '@nocobase/dev-config': ^0.1.0-beta.30
       prettier: ^3.9.6
-      tar: ^7.5.22
+      tar: 8.0.2
       tsc-alias: ^1.9.2
       tsx: ^4.21.0
       typescript: ^6.0.3 || ^7.0.0
@@ -4725,10 +4725,6 @@ packages:
     resolution: {integrity: sha512-TQMmc3w+5AxjpL8iIiwebF73dRDF4fBIieAqGn9RGCWaEVwQ6Fb2cGe31Yns0RRIzii5goJ1Y7xbMwo1TxMplw==}
     engines: {node: '>= 20.19.0'}
 
-  chownr@3.0.0:
-    resolution: {integrity: sha512-+IxzY9BZOQd/XuYPRmrvEVjF/nqj5kgT4kEq7VofrDoM1MxoRjEWkrCC3EtLi59TVawxTAn+orJwFQcrqEN1+g==}
-    engines: {node: '>=18'}
-
   class-variance-authority@0.7.1:
     resolution: {integrity: sha512-Ka+9Trutv7G8M6WT6SeiRWz792K5qEqIGEGzXKhAE6xOWAY6pPH8U+9IY3oCMv6kqTmLsv7Xh/2w2RigkePMsg==}
 
@@ -6501,14 +6497,6 @@ packages:
   minimist@1.2.8:
     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
 
-  minipass@7.1.3:
-    resolution: {integrity: sha512-tEBHqDnIoM/1rXME1zgka9g6Q2lcoCkxHLuc7ODJ5BxbP5d4c2Z5cGgtXAku59200Cx7diuHTOYfSBD8n6mm8A==}
-    engines: {node: '>=16 || 14 >=14.17'}
-
-  minizlib@3.1.0:
-    resolution: {integrity: sha512-KZxYo1BUkWD2TVFLr0MQoM8vUUigWD3LlD83a/75BqC+4qE0Hb1Vo5v1FgcfaNXvfXzr+5EhQ6ing/CaBijTlw==}
-    engines: {node: '>= 18'}
-
   mkdirp@0.5.6:
     resolution: {integrity: sha512-FP+p8RB8OWpF3YZBCrP5gtADmtXApB5AMLn+vdyA+PyxCjrCs00mjyUozssO33cwDeT3wNGdLxJ5M//YqtHAJw==}
     hasBin: true
@@ -6586,9 +6574,6 @@ packages:
 
   node-mock-http@1.0.5:
     resolution: {integrity: sha512-KQyt/wLjG3TAc7DOUhpqWzgd4ERxR80JOlTK5VE5R1S12IaPVN5qkj4klBce9HPG1Njuup4Sb5bljaT34lIyjw==}
-
-  node-readable-to-web-readable-stream@0.4.2:
-    resolution: {integrity: sha512-/cMZNI34v//jUTrI+UIo4ieHAB5EZRY/+7OmXZgBxaWBMcW2tGdceIw06RFxWxrKZ5Jp3sI2i5TsRo+CBhtVLQ==}
 
   node-releases@2.0.67:
     resolution: {integrity: sha512-qgSZT38oj+YV4qyFmdPQEGRFQRP1l8a0wccOECrcrdGl9KldZlCXrEz7uOviThiOWR1KyqiQYeLrf7M9xRi1bg==}
@@ -6801,9 +6786,9 @@ packages:
     resolution: {integrity: sha512-XRIRcLgk6ZnUbsHsYXExMw+krrPE81hJ6FQPLdBNhhBefqIQKXu/WeTgNBGSwPrfU0v+UCEwn7AoAUOsVKHFvQ==}
     engines: {node: '>=6.8.1'}
 
-  pdfjs-dist@5.6.205:
-    resolution: {integrity: sha512-tlUj+2IDa7G1SbvBNN74UHRLJybZDWYom+k6p5KIZl7huBvsA4APi6mKL+zCxd3tLjN5hOOEE9Tv7VdzO88pfg==}
-    engines: {node: '>=20.19.0 || >=22.13.0 || >=24'}
+  pdfjs-dist@6.2.108:
+    resolution: {integrity: sha512-YxFb+SQcodN2rnX9Tn3dHYlqfb7NjlzzfONPpJd+AKoKtUjEdevTfbC07d5TcczzOK6261auRkP/M8OBHs9vFQ==}
+    engines: {node: '>=22.13.0 || >=24'}
 
   peberminta@0.10.0:
     resolution: {integrity: sha512-80B2AsU+I4Qdb0ZAPSfe9UwvGzwkM37IKIFEvdS3D/3Ndgv2bsuJ0bfG1+iEYO+l7Gfd4EUJmuRyq7efLgRMzQ==}
@@ -7710,9 +7695,9 @@ packages:
     resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
 
-  tar@7.5.24:
-    resolution: {integrity: sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w==}
-    engines: {node: '>=18'}
+  tar@8.0.2:
+    resolution: {integrity: sha512-1keL/dBVXwzliTinVjILeV/qZ2K3NNVFpg4JM1h3REOUJFamSLZmzVbCJXS6mF91//NwSaCbQ0gqmNwzE+ExCA==}
+    engines: {node: '>=22'}
 
   tarn@3.1.2:
     resolution: {integrity: sha512-3RTvqKZcK/17jnJ8rMKFXbyNogywTs1z0gVPPwFsJGX46rkmUHOdIaSQ/aVO1rS7nH+soiXiWk7rvUXxndm8Dg==}
@@ -8284,10 +8269,6 @@ packages:
 
   yallist@3.1.1:
     resolution: {integrity: sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g==}
-
-  yallist@5.0.0:
-    resolution: {integrity: sha512-YgvUTfwqyc7UXVMrB+SImsVYSmTS8X/tSrtdNZMImM+n7+QTriRXyXim0mBrTXNeqzVF0KWGgHPeiyViFFrNDw==}
-    engines: {node: '>=18'}
 
   yaml@2.9.1:
     resolution: {integrity: sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==}
@@ -9454,10 +9435,6 @@ snapshots:
 
   '@ioredis/commands@1.10.0': {}
 
-  '@isaacs/fs-minipass@4.0.1':
-    dependencies:
-      minipass: 7.1.3
-
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
   '@jridgewell/gen-mapping@0.3.13':
@@ -9523,52 +9500,52 @@ snapshots:
       '@opentelemetry/api': 1.9.1
       zod: 4.6.7
 
-  '@napi-rs/canvas-android-arm64@0.1.100':
+  '@napi-rs/canvas-android-arm64@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-darwin-arm64@0.1.100':
+  '@napi-rs/canvas-darwin-arm64@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-darwin-x64@0.1.100':
+  '@napi-rs/canvas-darwin-x64@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-linux-arm-gnueabihf@0.1.100':
+  '@napi-rs/canvas-linux-arm-gnueabihf@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-linux-arm64-gnu@0.1.100':
+  '@napi-rs/canvas-linux-arm64-gnu@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-linux-arm64-musl@0.1.100':
+  '@napi-rs/canvas-linux-arm64-musl@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-linux-riscv64-gnu@0.1.100':
+  '@napi-rs/canvas-linux-riscv64-gnu@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-linux-x64-gnu@0.1.100':
+  '@napi-rs/canvas-linux-x64-gnu@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-linux-x64-musl@0.1.100':
+  '@napi-rs/canvas-linux-x64-musl@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-win32-arm64-msvc@0.1.100':
+  '@napi-rs/canvas-win32-arm64-msvc@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-win32-x64-msvc@0.1.100':
+  '@napi-rs/canvas-win32-x64-msvc@1.2.1':
     optional: true
 
-  '@napi-rs/canvas@0.1.100':
+  '@napi-rs/canvas@1.2.1':
     optionalDependencies:
-      '@napi-rs/canvas-android-arm64': 0.1.100
-      '@napi-rs/canvas-darwin-arm64': 0.1.100
-      '@napi-rs/canvas-darwin-x64': 0.1.100
-      '@napi-rs/canvas-linux-arm-gnueabihf': 0.1.100
-      '@napi-rs/canvas-linux-arm64-gnu': 0.1.100
-      '@napi-rs/canvas-linux-arm64-musl': 0.1.100
-      '@napi-rs/canvas-linux-riscv64-gnu': 0.1.100
-      '@napi-rs/canvas-linux-x64-gnu': 0.1.100
-      '@napi-rs/canvas-linux-x64-musl': 0.1.100
-      '@napi-rs/canvas-win32-arm64-msvc': 0.1.100
-      '@napi-rs/canvas-win32-x64-msvc': 0.1.100
+      '@napi-rs/canvas-android-arm64': 1.2.1
+      '@napi-rs/canvas-darwin-arm64': 1.2.1
+      '@napi-rs/canvas-darwin-x64': 1.2.1
+      '@napi-rs/canvas-linux-arm-gnueabihf': 1.2.1
+      '@napi-rs/canvas-linux-arm64-gnu': 1.2.1
+      '@napi-rs/canvas-linux-arm64-musl': 1.2.1
+      '@napi-rs/canvas-linux-riscv64-gnu': 1.2.1
+      '@napi-rs/canvas-linux-x64-gnu': 1.2.1
+      '@napi-rs/canvas-linux-x64-musl': 1.2.1
+      '@napi-rs/canvas-win32-arm64-msvc': 1.2.1
+      '@napi-rs/canvas-win32-x64-msvc': 1.2.1
     optional: true
 
   '@noble/ciphers@2.5.0': {}
@@ -9614,7 +9591,7 @@ snapshots:
       '@nocobase/cli-envelope': 0.1.0-beta.1
       '@nocobase/logging': 0.1.0-beta.8
       '@oclif/core': 4.14.0
-      tar: 7.5.24
+      tar: 8.0.2
       zod: 4.6.7
 
   '@nocobase/app-cli-distribution@0.1.0-beta.3(@nocobase/app-server@5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a))':
@@ -9625,7 +9602,7 @@ snapshots:
       hono: 4.13.24
       zod: 4.6.7
 
-  '@nocobase/app-cli@1.0.0-beta.46(5ef188c3083a3b9c8beac574d8d8c615)':
+  '@nocobase/app-cli@1.0.0-beta.46(432271db6b9c76d91d5ab2b7961fcbf8)':
     dependencies:
       '@babel/parser': 7.29.18
       '@babel/types': 7.29.18
@@ -9643,7 +9620,7 @@ snapshots:
     optionalDependencies:
       '@nocobase/dev-config': 0.1.0-beta.30(@tailwindcss/vite@4.3.5(vite@6.4.6(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15)(yaml@2.9.1)))(@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.2)(vitest@4.1.12))(@testing-library/react@16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@vitejs/plugin-react@4.7.0(supports-color@8.1.1)(vite@6.4.6(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15)(yaml@2.9.1)))(jsdom@30.1.3(@noble/hashes@2.3.0))(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)(vite@6.4.6(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@4.1.12)
       prettier: 3.10.2
-      tar: 7.5.24
+      tar: 8.0.2
       tsc-alias: 1.9.12
       tsx: 4.23.15
       typescript: 7.0.2
@@ -9674,7 +9651,7 @@ snapshots:
       '@nocobase/config': 0.1.0-beta.3
       '@nocobase/drive': 0.1.0-beta.9(supports-color@8.1.1)
       '@nocobase/logging': 0.1.0-beta.8
-      tar: 7.5.24
+      tar: 8.0.2
     transitivePeerDependencies:
       - '@google-cloud/storage'
       - bufferutil
@@ -9682,7 +9659,7 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@nocobase/app-plugin-agents@2.0.0-beta.27(14d3e8258001abb542cb6666b695de58)':
+  '@nocobase/app-plugin-agents@2.0.0-beta.27(45e9dec21c0302b6556c0cb00e5dbaae)':
     dependencies:
       '@ai-sdk/alibaba': 2.0.61(zod@4.6.7)
       '@ai-sdk/anthropic': 4.0.72(zod@4.6.7)
@@ -9697,7 +9674,7 @@ snapshots:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@nocobase/acp-bridge': 1.0.0-beta.9
       '@nocobase/agent-protocol': 0.1.0-beta.27
-      '@nocobase/app-cli': 1.0.0-beta.46(5ef188c3083a3b9c8beac574d8d8c615)
+      '@nocobase/app-cli': 1.0.0-beta.46(432271db6b9c76d91d5ab2b7961fcbf8)
       '@nocobase/app-cli-client': 0.1.0-beta.31
       '@nocobase/app-cli-distribution': 0.1.0-beta.3(@nocobase/app-server@5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a))
       '@nocobase/app-client': 4.0.0-beta.17(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.24)(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
@@ -9740,7 +9717,7 @@ snapshots:
       - encoding
       - supports-color
 
-  '@nocobase/app-plugin-api-keys@1.0.0-beta.33(e92a49ab803cf1a2c4642f0e25ad5edf)':
+  '@nocobase/app-plugin-api-keys@1.0.0-beta.33(5913e02133710c6ab044c0b7a62ddd43)':
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@better-auth/api-key': 1.7.21(@better-auth/core@1.7.21(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.5(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(better-auth@1.7.21(@opentelemetry/api@1.10.0)(mysql2@3.26.2(@types/node@24.19.4))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12))(better-call@1.4.5(zod@4.6.7))
@@ -9750,7 +9727,7 @@ snapshots:
       '@nocobase/app-plugin-authentication': 2.0.0-beta.29(89425c1bfdec07f248c02fc1fd7c03a3)
       '@nocobase/app-plugin-authorization': 1.0.0-beta.44(9b4501fb54995200a2993945d248ac96)
       '@nocobase/app-plugin-notification': 2.0.0-beta.15(e1356ab3f380a317a36d8cfaa3f5bca7)
-      '@nocobase/app-plugin-scheduler': 1.0.0-beta.30(f7fd004fff4694cbb4a15845c37a9d4c)
+      '@nocobase/app-plugin-scheduler': 1.0.0-beta.30(4737bfd1e36ea6ccb62b71cba2653398)
       '@nocobase/app-server': 5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a)
       '@nocobase/audit': 0.1.0-beta.1(@nocobase/app-server@5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.24)(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
       '@nocobase/authorization': 1.0.0-beta.19(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1)))
@@ -9790,7 +9767,7 @@ snapshots:
       - vitest
       - vue
 
-  '@nocobase/app-plugin-approval@1.0.0-beta.16(a4f27407fff3a6b44ff82e02a70e33ef)':
+  '@nocobase/app-plugin-approval@1.0.0-beta.16(fd25a5556c51fd499059909b3d1c9b89)':
     dependencies:
       '@nocobase/app-client': 4.0.0-beta.17(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.24)(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@nocobase/app-plugin-task-center': 0.1.0-beta.9(047e763023249220cce82519540a140d)
@@ -9802,7 +9779,7 @@ snapshots:
       '@nocobase/queue': 1.0.0-beta.13
       '@nocobase/service-provider': 0.0.2-beta.2
     optionalDependencies:
-      '@nocobase/app-plugin-agents': 2.0.0-beta.27(14d3e8258001abb542cb6666b695de58)
+      '@nocobase/app-plugin-agents': 2.0.0-beta.27(45e9dec21c0302b6556c0cb00e5dbaae)
       '@nocobase/app-plugin-users': 2.0.0-beta.27(9b761cfc738de57b8d0f5502587ef06a)
       ai: 7.0.128(zod@4.6.7)
 
@@ -9971,13 +9948,13 @@ snapshots:
       hono: 4.13.24
       zod: 4.6.7
 
-  '@nocobase/app-plugin-deployment@0.1.0-beta.12(1626844bbca828ad04f4b38c679f804a)':
+  '@nocobase/app-plugin-deployment@0.1.0-beta.12(4b56880306b1b0c8e32e01f0ea821ed0)':
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fastify/busboy': 3.2.7
       '@nocobase/app-client': 4.0.0-beta.17(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.24)(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@nocobase/app-host': 0.1.0-beta.30(@nocobase/app-server@5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a))(supports-color@8.1.1)
-      '@nocobase/app-plugin-api-keys': 1.0.0-beta.33(e92a49ab803cf1a2c4642f0e25ad5edf)
+      '@nocobase/app-plugin-api-keys': 1.0.0-beta.33(5913e02133710c6ab044c0b7a62ddd43)
       '@nocobase/app-plugin-authentication': 2.0.0-beta.29(89425c1bfdec07f248c02fc1fd7c03a3)
       '@nocobase/app-plugin-authorization': 1.0.0-beta.44(9b4501fb54995200a2993945d248ac96)
       '@nocobase/app-server': 5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a)
@@ -9996,7 +9973,7 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       react-router: 7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      tar: 7.5.24
+      tar: 8.0.2
       yaml: 2.9.1
       zod: 4.6.7
     transitivePeerDependencies:
@@ -10110,7 +10087,7 @@ snapshots:
       - redis
       - supports-color
 
-  '@nocobase/app-plugin-knowledge@0.1.0-beta.27(ea42e97fc88a3b8d58d690f050c2cabc)':
+  '@nocobase/app-plugin-knowledge@0.1.0-beta.27(1f459b053e88a3f01b6b6b2247eb1f58)':
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@nocobase/app-client': 4.0.0-beta.17(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.24)(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
@@ -10142,7 +10119,7 @@ snapshots:
       sqlite-vec: 0.1.9
       zod: 4.6.7
     optionalDependencies:
-      '@nocobase/app-plugin-agents': 2.0.0-beta.27(14d3e8258001abb542cb6666b695de58)
+      '@nocobase/app-plugin-agents': 2.0.0-beta.27(45e9dec21c0302b6556c0cb00e5dbaae)
     transitivePeerDependencies:
       - encoding
       - pg-native
@@ -10196,14 +10173,14 @@ snapshots:
       '@nocobase/message-broker': 0.1.0-beta.1(vitest@4.1.12)
       '@nocobase/service-provider': 0.0.2-beta.2
 
-  '@nocobase/app-plugin-multi-app@1.0.0-beta.11(833fac8855a5ad2fa1ce84c3c4819c1c)':
+  '@nocobase/app-plugin-multi-app@1.0.0-beta.11(3cdffde655e0a78c5a5431e48a921b4f)':
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@nocobase/app-client': 4.0.0-beta.17(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.24)(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-      '@nocobase/app-plugin-api-keys': 1.0.0-beta.33(e92a49ab803cf1a2c4642f0e25ad5edf)
+      '@nocobase/app-plugin-api-keys': 1.0.0-beta.33(5913e02133710c6ab044c0b7a62ddd43)
       '@nocobase/app-plugin-authentication': 2.0.0-beta.29(89425c1bfdec07f248c02fc1fd7c03a3)
       '@nocobase/app-plugin-authorization': 1.0.0-beta.44(9b4501fb54995200a2993945d248ac96)
-      '@nocobase/app-plugin-deployment': 0.1.0-beta.12(1626844bbca828ad04f4b38c679f804a)
+      '@nocobase/app-plugin-deployment': 0.1.0-beta.12(4b56880306b1b0c8e32e01f0ea821ed0)
       '@nocobase/app-plugin-identity-provider': 1.0.0-beta.8(4a2343fc29c3390c406cbf9ac4377d7a)
       '@nocobase/app-plugin-platform-sso': 0.1.0-beta.6(01d30d276bab06cadb991ba86a4332d6)
       '@nocobase/app-server': 5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a)
@@ -10405,10 +10382,10 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@nocobase/app-plugin-scheduler@1.0.0-beta.30(f7fd004fff4694cbb4a15845c37a9d4c)':
+  '@nocobase/app-plugin-scheduler@1.0.0-beta.30(4737bfd1e36ea6ccb62b71cba2653398)':
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@nocobase/app-cli': 1.0.0-beta.46(5ef188c3083a3b9c8beac574d8d8c615)
+      '@nocobase/app-cli': 1.0.0-beta.46(432271db6b9c76d91d5ab2b7961fcbf8)
       '@nocobase/app-client': 4.0.0-beta.17(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.24)(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@nocobase/app-plugin-authentication': 2.0.0-beta.29(89425c1bfdec07f248c02fc1fd7c03a3)
       '@nocobase/app-plugin-authorization': 1.0.0-beta.44(9b4501fb54995200a2993945d248ac96)
@@ -10428,9 +10405,9 @@ snapshots:
       react-router: 7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       zod: 4.6.7
 
-  '@nocobase/app-plugin-snowflake-worker@0.1.0-beta.5(@nocobase/app-cli@1.0.0-beta.46(5ef188c3083a3b9c8beac574d8d8c615))(@nocobase/app-server@5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a))(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1)))(@nocobase/service-provider@0.0.2-beta.2)(@oclif/core@4.14.0)':
+  '@nocobase/app-plugin-snowflake-worker@0.1.0-beta.5(@nocobase/app-cli@1.0.0-beta.46(432271db6b9c76d91d5ab2b7961fcbf8))(@nocobase/app-server@5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a))(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1)))(@nocobase/service-provider@0.0.2-beta.2)(@oclif/core@4.14.0)':
     dependencies:
-      '@nocobase/app-cli': 1.0.0-beta.46(5ef188c3083a3b9c8beac574d8d8c615)
+      '@nocobase/app-cli': 1.0.0-beta.46(432271db6b9c76d91d5ab2b7961fcbf8)
       '@nocobase/app-server': 5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a)
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1))
       '@nocobase/service-provider': 0.0.2-beta.2
@@ -10606,13 +10583,13 @@ snapshots:
       '@playwright/test': 1.65.2
       prettier: 3.10.2
 
-  '@nocobase/app-testing@0.1.0-beta.11(c90fc9d27e94bace715f365d569e99ed)':
+  '@nocobase/app-testing@0.1.0-beta.11(0ec962e61140263f38d639fc7887efe8)':
     dependencies:
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1))
       '@nocobase/db-sqlite': 0.1.0-beta.6(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1)))(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1))
       '@nocobase/db-testing': 0.1.0-beta.4(5c429585528501191c279ef8666a6c46)
     optionalDependencies:
-      '@nocobase/app-cli': 1.0.0-beta.46(5ef188c3083a3b9c8beac574d8d8c615)
+      '@nocobase/app-cli': 1.0.0-beta.46(432271db6b9c76d91d5ab2b7961fcbf8)
       '@nocobase/app-client': 4.0.0-beta.17(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.24)(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@nocobase/app-server': 5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a)
       '@nocobase/db-dameng': 0.1.0-beta.9(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1)))(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1))
@@ -10656,7 +10633,7 @@ snapshots:
       better-sqlite3: 13.2.0
       mysql2: 3.26.2(@types/node@24.19.4)
       pg: 8.23.1
-      tar: 7.5.24
+      tar: 8.0.2
       zod: 4.6.7
     transitivePeerDependencies:
       - '@types/node'
@@ -10884,12 +10861,12 @@ snapshots:
       - supports-color
       - tedious
 
-  '@nocobase/deploy-cli@0.1.0-beta.3(@nocobase/app-cli@1.0.0-beta.46(5ef188c3083a3b9c8beac574d8d8c615))(@nocobase/app-plugin-deployment@0.1.0-beta.12(1626844bbca828ad04f4b38c679f804a))':
+  '@nocobase/deploy-cli@0.1.0-beta.3(@nocobase/app-cli@1.0.0-beta.46(432271db6b9c76d91d5ab2b7961fcbf8))(@nocobase/app-plugin-deployment@0.1.0-beta.12(4b56880306b1b0c8e32e01f0ea821ed0))':
     dependencies:
-      '@nocobase/app-cli': 1.0.0-beta.46(5ef188c3083a3b9c8beac574d8d8c615)
-      '@nocobase/app-plugin-deployment': 0.1.0-beta.12(1626844bbca828ad04f4b38c679f804a)
+      '@nocobase/app-cli': 1.0.0-beta.46(432271db6b9c76d91d5ab2b7961fcbf8)
+      '@nocobase/app-plugin-deployment': 0.1.0-beta.12(4b56880306b1b0c8e32e01f0ea821ed0)
       '@oclif/core': 4.14.0
-      tar: 7.5.24
+      tar: 8.0.2
       yaml: 2.9.1
       zod: 4.6.7
 
@@ -12613,8 +12590,6 @@ snapshots:
   chokidar@5.0.0:
     dependencies:
       readdirp: 5.1.1
-
-  chownr@3.0.0: {}
 
   class-variance-authority@0.7.1:
     dependencies:
@@ -14594,12 +14569,6 @@ snapshots:
 
   minimist@1.2.8: {}
 
-  minipass@7.1.3: {}
-
-  minizlib@3.1.0:
-    dependencies:
-      minipass: 7.1.3
-
   mkdirp@0.5.6:
     dependencies:
       minimist: 1.2.8
@@ -14659,9 +14628,6 @@ snapshots:
 
   node-mock-http@1.0.5: {}
 
-  node-readable-to-web-readable-stream@0.4.2:
-    optional: true
-
   node-releases@2.0.67: {}
 
   nodemailer@10.6.3: {}
@@ -14698,7 +14664,7 @@ snapshots:
       '@xmldom/xmldom': 0.9.12
       fflate: 0.8.4
       file-type: 22.3.0(supports-color@8.1.1)
-      pdfjs-dist: 5.6.205
+      pdfjs-dist: 6.2.108
       tesseract.js: 7.0.0
     transitivePeerDependencies:
       - encoding
@@ -14896,10 +14862,9 @@ snapshots:
     dependencies:
       node-ensure: 0.0.0
 
-  pdfjs-dist@5.6.205:
+  pdfjs-dist@6.2.108:
     optionalDependencies:
-      '@napi-rs/canvas': 0.1.100
-      node-readable-to-web-readable-stream: 0.4.2
+      '@napi-rs/canvas': 1.2.1
 
   peberminta@0.10.0: {}
 
@@ -15876,13 +15841,7 @@ snapshots:
 
   tapable@2.3.6: {}
 
-  tar@7.5.24:
-    dependencies:
-      '@isaacs/fs-minipass': 4.0.1
-      chownr: 3.0.0
-      minipass: 7.1.3
-      minizlib: 3.1.0
-      yallist: 5.0.0
+  tar@8.0.2: {}
 
   tarn@3.1.2: {}
 
@@ -16382,8 +16341,6 @@ snapshots:
       cuint: 0.2.2
 
   yallist@3.1.1: {}
-
-  yallist@5.0.0: {}
 
   yaml@2.9.1: {}
 

@@ -30,3 +30,7 @@ trustLockfile: true
 # dependency from stopping the install with a red error before anything is even running.
 # See https://pnpm.io/settings/build#strictdepbuilds.
 strictDepBuilds: false
+
+overrides:
+  officeparser>pdfjs-dist: 6.2.108
+  tar: 8.0.2
