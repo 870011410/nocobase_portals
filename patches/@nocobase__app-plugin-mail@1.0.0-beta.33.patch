@@ -1,0 +1,38 @@
+diff --git a/dist/client/pages/mail-accounts-page.js b/dist/client/pages/mail-accounts-page.js
+index f24aaea64dda3a6ae7bf5cd257e77346008f8a8e..e7a7dae754abf191f5ecc56e8e729c495e0c3684 100644
+--- a/dist/client/pages/mail-accounts-page.js
++++ b/dist/client/pages/mail-accounts-page.js
+@@ -3,9 +3,9 @@ import { useRealtimeRefresh, ApiClientError } from '@nocobase/app-client';
+ import { MAIL_REALTIME_TOPIC } from '../../shared/realtime.js';
+ import { PageContainer } from '../components/page-container.js';
+ import { FileText, Link2, Mail, PenLine, RefreshCw, Tag } from 'lucide-react';
+-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, } from 'react';
++import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, } from 'react';
+ import { useTranslation } from '@nocobase/i18n/client';
+-import { MailAccountConnector, PageHeader, MailLabelManager, MailStatusBadge, MailSyncPolicyFields, MailSignatureManager, MailTemplateManager, } from '../components/index.js';
++import { MailAccountConnector, PageHeader, MailLabelManager, MailStatusBadge, MailSignatureManager, MailTemplateManager, } from '../components/index.js';
+ import { Button } from '../components/ui/button.js';
+ import { Card } from '../components/ui/card.js';
+ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, } from '../components/ui/dialog.js';
+@@ -18,6 +18,7 @@ import { mailSyncDateMonthsAgo } from '../../shared/mail-sync-date.js';
+ import { useMailClient } from '../runtime.js';
+ import { MAIL_PLUGIN_NS } from '../namespace.js';
+ import { cn } from '../lib/utils.js';
++const MailSyncPolicyFields = lazy(() => import('../components/mail-sync-policy-fields.js').then(({ MailSyncPolicyFields }) => ({ default: MailSyncPolicyFields })));
+ export default function MailAccountsPage({ providerKeys, credentialDefaults, embedded = false, } = {}) {
+     const mail = useMailClient();
+     const { t } = useTranslation(MAIL_PLUGIN_NS);
+@@ -341,11 +342,11 @@ export default function MailAccountsPage({ providerKeys, credentialDefaults, emb
+                                                         defaultValue: 'Initial sync date',
+                                                     }) }), _jsx("p", { className: 'mt-1 text-sm leading-6 text-muted-foreground', children: t('settings.initialSync.description', {
+                                                         defaultValue: 'Choose the initial sync start date for new accounts. Each account’s saved date is shown in the account list.',
+-                                                    }) })] }), _jsx(MailSyncPolicyFields, { labels: {
++                                                    }) })] }), _jsx(Suspense, { fallback: _jsx(LoadingState, { label: t('settings.loading', { defaultValue: 'Loading mail configuration…' }) }), children: _jsx(MailSyncPolicyFields, { labels: {
+                                                 receivedAfter: t('settings.initialSync.receivedAfter', {
+                                                     defaultValue: 'Import messages received after',
+                                                 }),
+-                                            }, onChange: setPolicy, value: policy })] }), _jsx("section", { className: 'space-y-4 border-t pt-6', children: loading ? (_jsx(LoadingState, { label: t('settings.loading', {
++                                            }, onChange: setPolicy, value: policy }) })] }), _jsx("section", { className: 'space-y-4 border-t pt-6', children: loading ? (_jsx(LoadingState, { label: t('settings.loading', {
+                                             defaultValue: 'Loading mail configuration…',
+                                         }) })) : providers.length === 0 ? (_jsx(EmptyState, { description: t('settings.providers.emptyDescription', {
+                                             defaultValue: 'Ask an administrator to configure a Gmail, Microsoft, or IMAP/SMTP provider.',
