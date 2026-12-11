@@ -1,3 +1,4 @@
+import QualityDataProvider from '../test-data/provider.js';
 import CliActionGateProvider from './cli-action-gate.js';
 import ConversationSharingProvider from './conversation-sharing.js';
 import SubmissionProvider from './submission.js';
@@ -7,6 +8,7 @@ const serviceProviders: readonly ApplicationServiceProviderConstructor[] = [
   SubmissionProvider,
   ConversationSharingProvider,
   CliActionGateProvider,
+  QualityDataProvider,
 ];
 
 export default serviceProviders;

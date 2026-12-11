@@ -11,8 +11,23 @@ import {
   resolveAppNameFromBasePath,
 } from '@nocobase/app-server/support';
 
-const app: AppConfigFactory<AppIdentityConfig> = defineAppConfig({
+const app: AppConfigFactory<AppIdentityConfig> = defineAppConfig<
+  AppIdentityConfig & { testData?: string; qualitySeedPassword?: string }
+>({
+  validate(config, context) {
+    if (config.testData !== undefined && config.testData !== 'quality')
+      context.error('testData', 'Use quality or omit the setting.');
+  },
   env: {
+    QUALITY_SEED_PASSWORD: envString('qualitySeedPassword', {
+      required: false,
+      secret: true,
+      description: 'Password for isolated quality test identities.',
+    }),
+    APP_TEST_DATA: envString('testData', {
+      description: 'Generate the isolated permission fixtures (quality).',
+      required: false,
+    }),
     APP_PUBLIC_ORIGIN: envString('publicOrigin', {
       description:
         'The origin browsers reach the application at, such as https://apps.example.com, for callbacks and redirects.',
