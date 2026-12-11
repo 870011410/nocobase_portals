@@ -1,3 +1,4 @@
+import { Hono } from 'hono';
 import { AuditProvider } from '@nocobase/audit/runtime';
 import type { Application } from '@nocobase/app-server/application';
 import { DatabaseProvider } from '@nocobase/app-server/database';
@@ -18,7 +19,11 @@ import {
   SessionProvider,
   sessionHttpMiddleware,
 } from '@nocobase/app-server/session';
-import { healthCheckApiRoutes } from '@nocobase/app-server/router';
+import { authenticationToken } from '@nocobase/app-plugin-authentication';
+import {
+  defineApiRoutes,
+  healthCheckApiRoutes,
+} from '@nocobase/app-server/router';
 import {
   createAppFromRuntime,
   type AppRuntimeContext,
@@ -49,6 +54,15 @@ export function createApp(runtime: AppRuntimeContext): Application {
   app.addHttpMiddleware(sessionHttpMiddleware);
   app.addHttpMiddleware(i18nHttpMiddleware);
   app.addRoutes(healthCheckApiRoutes);
+  // Require a session before the authentication plugin dispatches its catch-all route.
+  app.addRoutes(
+    defineApiRoutes(() =>
+      new Hono().post(
+        '/auth/sign-out',
+        app.container.resolve(authenticationToken).required(),
+      ),
+    ),
+  );
   app.addRuntimeContributions(runtime);
   app.addRoutes(spaRootRoutes);
   app.addServiceProvider(AuditProvider);
