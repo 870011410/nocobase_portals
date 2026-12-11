@@ -113,52 +113,87 @@ const routes: AppApiRouteContribution<AppPluginApplication> = definePortalApiRou
   router.get(
     '/workspace',
     describe('salesWorkspace', 'Read customers and opportunities', 'view'),
-    apiValidator('query', z.object({
-      customerPage: pageNumber,
-      opportunityPage: pageNumber,
-      relatedPage: pageNumber,
-      stage: z.enum(salesStages).optional(),
-      customerId: z.uuid().optional(),
-      opportunityId: z.uuid().optional(),
-    })),
+    apiValidator(
+      'query',
+      z.object({
+        customerPage: pageNumber,
+        opportunityPage: pageNumber,
+        relatedPage: pageNumber,
+        stage: z.enum(salesStages).optional(),
+        customerId: z.uuid().optional(),
+        opportunityId: z.uuid().optional(),
+      }),
+    ),
     async (c) => {
       const query = c.req.valid('query');
       const access = await salesAccess(c.get('authz'), 'view');
       const customers = access(connection, 'salesCustomers');
       const opportunities = access(connection, 'salesOpportunities');
-      const [customerRows, opportunityRows, counts, customer, opportunity] = await Promise.all([
-        customers.findMany(pageOptions(query.customerPage)),
-        opportunities.findMany({
-          ...pageOptions(query.opportunityPage),
-          filter: query.stage ? { stage: query.stage } : undefined,
-        }),
-        opportunities.groupBy({ by: ['stage'], aggregate: (a) => ({ total: a.count() }) }),
-        query.customerId && customers.findOne({ filter: { id: query.customerId } }),
-        query.opportunityId && opportunities.findOne({ filter: { id: query.opportunityId } }),
-      ]);
+      const [customerRows, opportunityRows, counts, customer, opportunity] =
+        await Promise.all([
+          customers.findMany(pageOptions(query.customerPage)),
+          opportunities.findMany({
+            ...pageOptions(query.opportunityPage),
+            filter: query.stage ? { stage: query.stage } : undefined,
+          }),
+          opportunities.groupBy({
+            by: ['stage'],
+            aggregate: (a) => ({ total: a.count() }),
+          }),
+          query.customerId &&
+            customers.findOne({ filter: { id: query.customerId } }),
+          query.opportunityId &&
+            opportunities.findOne({ filter: { id: query.opportunityId } }),
+        ]);
       const visible = opportunityRows.slice(0, pageSize);
-      const ids = [...new Set(visible.map((row) => String(row.customerId)))];
+      const ids = [
+        ...new Set(
+          visible
+            .map((row) => row.customerId)
+            .filter((id): id is string => typeof id === 'string'),
+        ),
+      ];
       const [names, related] = await Promise.all([
-        ids.length ? customers.findMany({
-          filter: (f) => f.or(ids.map((id) => f.string('id').eq(id))),
-          select: (s) => s.fields('id', 'name'),
-          limit: pageSize,
-        }) : [],
-        customer ? opportunities.findMany({
-          ...pageOptions(query.relatedPage),
-          filter: { customerId: String(customer.id) },
-        }) : [],
+        ids.length
+          ? customers.findMany({
+              filter: (f) => f.or(ids.map((id) => f.string('id').eq(id))),
+              select: (s) => s.fields('id', 'name'),
+              limit: pageSize,
+            })
+          : [],
+        customer && query.customerId
+          ? opportunities.findMany({
+              ...pageOptions(query.relatedPage),
+              filter: { customerId: query.customerId },
+            })
+          : [],
       ]);
-      return c.json({ data: {
-        customers: customerRows.slice(0, pageSize),
-        opportunities: visible,
-        customerNames: Object.fromEntries(names.map((row) => [row.id, row.name])),
-        stageCounts: Object.fromEntries(counts.map((row) => [row.stage, row.total])),
-        customer, opportunity, related: related.slice(0, pageSize),
-        moreCustomers: customerRows.length > pageSize,
-        moreOpportunities: opportunityRows.length > pageSize,
-        moreRelated: related.length > pageSize,
-      } });
+      return c.json({
+        data: {
+          customers: customerRows.slice(0, pageSize),
+          opportunities: visible,
+          customerNames: Object.fromEntries(
+            names.flatMap((row) =>
+              typeof row.id === 'string' && typeof row.name === 'string'
+                ? [[row.id, row.name] as const]
+                : [],
+            ),
+          ),
+          stageCounts: Object.fromEntries(
+            counts.flatMap((row) =>
+              typeof row.stage === 'string'
+                ? [[row.stage, row.total] as const]
+                : [],
+            ),
+          ),
+          customer,
+          opportunity,
+          related: related.slice(0, pageSize),
+          moreCustomers: customerRows.length > pageSize,
+          moreOpportunities: opportunityRows.length > pageSize,
+          moreRelated: related.length > pageSize,
+        },
+      });
     },
   );
   router.get(
