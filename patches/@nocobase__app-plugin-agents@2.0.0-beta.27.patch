@@ -217,59 +217,121 @@ index 0000000000000000000000000000000000000000..c8eeb30d0376b66fb9fa812dc641896d
 +}
 diff --git a/dist/client/pages/usage/trend-chart.js b/dist/client/pages/usage/trend-chart.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..27ad8d4ae420a8ebe67adc6f23a7914bc6b98c5d
+index 0000000000000000000000000000000000000000..ab00c3754b893a0610af7ac9bdc0cb8fdf22b0d2
 --- /dev/null
 +++ b/dist/client/pages/usage/trend-chart.js
-@@ -0,0 +1,49 @@
-+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-+import { useLocale, useTranslation } from '@nocobase/i18n/client';
-+import { useState } from 'react';
-+import { Tabs, TabsList, TabsTrigger } from '../../components/ui/tabs.js';
-+import { formatAmount, formatTokens, usageChart } from './model.js';
-+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
-+import { Card, CardAction, CardContent, CardHeader, CardTitle, } from '../../components/ui/card.js';
-+import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, } from '../../components/ui/chart.js';
-+
-+const SERIES_COLORS = [
-+    'var(--chart-1)',
-+    'var(--chart-2)',
-+    'var(--chart-3)',
-+    'var(--chart-4)',
-+    'var(--chart-5)',
+@@ -0,0 +1,111 @@
++import { jsx, jsxs } from "react/jsx-runtime";
++import { useLocale, useTranslation } from "@nocobase/i18n/client";
++import { useId, useState } from "react";
++import { Tabs, TabsList, TabsTrigger } from "../../components/ui/tabs.js";
++import { Card, CardAction, CardContent, CardHeader, CardTitle } from "../../components/ui/card.js";
++import { formatAmount, formatTokens, usageChart } from "./model.js";
++const COLORS = [
++  "var(--chart-1)",
++  "var(--chart-2)",
++  "var(--chart-3)",
++  "var(--chart-4)",
++  "var(--chart-5)"
 +];
-+/** Tokens or cost day by day over the range, stacked by the top groups when the report carries series. */
-+export default function TrendChart({ report, rowText }) {
-+    const { t } = useTranslation();
-+    const { locale } = useLocale();
-+    const priced = report.totals.cost !== null;
-+    const [chosen, setChosen] = useState('cost');
-+    const metric = priced ? chosen : 'tokens';
-+    const chart = usageChart(report, metric);
-+    const names = new Map(report.rows.map((row) => [row.key, rowText(row)]));
-+    const config = Object.fromEntries(chart.series.map((series, index) => [
-+        series.id,
-+        {
-+            label: series.id === 'total'
-+                ? t('usage.chart.total')
-+                : series.id === 'other'
-+                    ? t('usage.chart.other')
-+                    : (names.get(series.key ?? '') ?? series.key),
-+            color: series.id === 'other'
-+                ? 'var(--muted-foreground)'
-+                : (SERIES_COLORS[index % SERIES_COLORS.length] ?? 'var(--chart-1)'),
-+        },
-+    ]));
-+    const format = (value) => metric === 'cost' && chart.currency
-+        ? formatAmount(value, chart.currency, locale)
-+        : formatTokens(value, locale);
-+    const dayLabel = (day) => new Intl.DateTimeFormat(locale, {
-+        month: 'numeric',
-+        day: 'numeric',
-+        timeZone: 'UTC',
-+    }).format(new Date(`${day}T00:00:00Z`));
-+    const stacked = chart.series.length > 1;
-+    return (_jsxs(Card, { size: 'sm', className: 'min-w-0', children: [_jsxs(CardHeader, { children: [_jsx(CardTitle, { children: t('usage.chart.title') }), _jsx(CardAction, { children: _jsx(Tabs, { value: metric, onValueChange: (value) => setChosen(value), children: _jsxs(TabsList, { "aria-label": t('usage.chart.metric'), children: [_jsx(TabsTrigger, { value: 'cost', disabled: !priced, children: t('usage.chart.cost') }), _jsx(TabsTrigger, { value: 'tokens', children: t('usage.chart.tokens') })] }) }) })] }), _jsx(CardContent, { children: _jsx(ChartContainer, { config: config, className: 'aspect-auto h-48 w-full', children: _jsxs(BarChart, { accessibilityLayer: true, data: [...chart.points], children: [_jsx(CartesianGrid, { vertical: false }), _jsx(XAxis, { dataKey: 'day', tickLine: false, axisLine: false, tickMargin: 8, minTickGap: 16, tickFormatter: dayLabel }), _jsx(YAxis, { tickLine: false, axisLine: false, width: 'auto', tickFormatter: format }), _jsx(ChartTooltip, { cursor: false, content: _jsx(ChartTooltipContent, { labelFormatter: (label) => typeof label === 'string' ? dayLabel(label) : label, formatter: (value, name) => (_jsxs("span", { className: 'flex w-full justify-between gap-3', children: [_jsx("span", { className: 'text-muted-foreground', children: config[String(name)]?.label }), _jsx("span", { className: 'font-mono tabular-nums', children: format(Number(value)) })] })) }) }), stacked ? _jsx(ChartLegend, { content: _jsx(ChartLegendContent, {}) }) : null, chart.series.map((series, index) => (_jsx(Bar, { dataKey: series.id, stackId: 'day', fill: `var(--color-${series.id})`, radius: index === chart.series.length - 1 ? [3, 3, 0, 0] : 0 }, series.id)))] }) }) })] }));
++function TrendChart({ report, rowText }) {
++  const { t } = useTranslation();
++  const { locale } = useLocale();
++  const titleId = useId();
++  const [chosen, setChosen] = useState("cost");
++  const [activeDay, setActiveDay] = useState(null);
++  const priced = report.totals.cost !== null;
++  const metric = priced ? chosen : "tokens";
++  const { currency, series, points } = usageChart(report, metric);
++  const names = new Map(report.rows.map((row) => [row.key, rowText(row)]));
++  const categories = series.map(({ id, key }, index) => ({
++    id,
++    label: id === "total" || id === "other" ? t(`usage.chart.${id}`) : names.get(key) ?? key,
++    color: id === "other" ? "var(--muted-foreground)" : COLORS[index % COLORS.length]
++  }));
++  const format = (value) => metric === "cost" && currency ? formatAmount(value, currency, locale) : formatTokens(value, locale);
++  const dateFormat = new Intl.DateTimeFormat(locale, {
++    month: "numeric",
++    day: "numeric",
++    timeZone: "UTC"
++  });
++  const days = points.map(({ day, ...values }) => ({
++    day,
++    label: dateFormat.format(/* @__PURE__ */ new Date(`${day}T00:00:00Z`)),
++    values,
++    total: categories.reduce((sum, { id }) => sum + values[id], 0)
++  }));
++  const peak = Math.max(0, ...days.map(({ total }) => total));
++  const magnitude = 10 ** Math.floor(Math.log10(peak || 1));
++  const step = (Math.ceil(peak / magnitude) || 1) * magnitude / 4;
++  const activeIndex = days.findIndex(({ day }) => day === activeDay);
++  const active = days[activeIndex];
++  const labelStride = Math.max(1, Math.ceil(days.length / 6));
++  return /* @__PURE__ */ jsxs(Card, { size: "sm", className: "min-w-0", children: [
++    /* @__PURE__ */ jsxs(CardHeader, { children: [
++      /* @__PURE__ */ jsx(CardTitle, { id: titleId, children: t("usage.chart.title") }),
++      /* @__PURE__ */ jsx(CardAction, { children: /* @__PURE__ */ jsx(Tabs, { value: metric, onValueChange: setChosen, children: /* @__PURE__ */ jsxs(TabsList, { "aria-label": t("usage.chart.metric"), children: [
++        /* @__PURE__ */ jsx(TabsTrigger, { value: "cost", disabled: !priced, children: t("usage.chart.cost") }),
++        /* @__PURE__ */ jsx(TabsTrigger, { value: "tokens", children: t("usage.chart.tokens") })
++      ] }) }) })
++    ] }),
++    /* @__PURE__ */ jsx(CardContent, { children: /* @__PURE__ */ jsxs("figure", { "aria-labelledby": titleId, className: "flex min-w-0 flex-col gap-2 text-xs text-muted-foreground", children: [
++      /* @__PURE__ */ jsxs("div", { className: "flex min-w-0 items-start gap-2", children: [
++        /* @__PURE__ */ jsx("div", { "aria-hidden": "true", className: "flex h-40 shrink-0 flex-col justify-between text-right tabular-nums", children: [4, 3, 2, 1, 0].map((tick) => /* @__PURE__ */ jsx("span", { children: format(tick * step) }, tick)) }),
++        /* @__PURE__ */ jsxs("div", { className: "relative min-w-0 flex-1", children: [
++          /* @__PURE__ */ jsx("div", { "aria-hidden": "true", className: "pointer-events-none absolute inset-x-0 top-0 flex h-40 flex-col justify-between", children: [4, 3, 2, 1, 0].map((tick) => /* @__PURE__ */ jsx("div", { className: "border-b" }, tick)) }),
++          /* @__PURE__ */ jsx(
++            "div",
++            {
++              className: "relative grid h-40",
++              style: { gridTemplateColumns: `repeat(${days.length}, minmax(0,1fr))` },
++              onMouseLeave: (event) => {
++                if (!event.currentTarget.contains(document.activeElement)) setActiveDay(null);
++              },
++              children: days.map(({ day, label, values, total }, index) => /* @__PURE__ */ jsx(
++                "button",
++                {
++                  type: "button",
++                  tabIndex: index === Math.max(0, activeIndex) ? 0 : -1,
++                  "aria-label": [label, ...categories.map(({ id, label: label2 }) => `${label2}: ${format(values[id])}`)].join(", "),
++                  className: "flex h-full min-w-0 items-end justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring",
++                  onMouseEnter: () => setActiveDay(day),
++                  onFocus: () => setActiveDay(day),
++                  onBlur: () => setActiveDay(null),
++                  onClick: () => setActiveDay(day),
++                  onKeyDown: (event) => {
++                    if (event.key === "Escape") setActiveDay(null);
++                    const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: days.length - 1 }[event.key];
++                    if (next === void 0) return;
++                    event.preventDefault();
++                    event.currentTarget.parentElement?.children[next]?.focus();
++                  },
++                  children: total > 0 && /* @__PURE__ */ jsx("span", { "aria-hidden": "true", className: "flex w-4/5 max-w-12 flex-col-reverse overflow-hidden rounded-t-sm", style: { height: `${total / (4 * step) * 100}%` }, children: categories.map(({ id, color }) => /* @__PURE__ */ jsx("span", { style: { flexGrow: values[id], flexBasis: 0, backgroundColor: color } }, id)) })
++                },
++                day
++              ))
++            }
++          ),
++          /* @__PURE__ */ jsx("div", { "aria-hidden": "true", className: "relative mt-1 h-4 whitespace-nowrap", children: days.map(({ day, label }, index) => index % labelStride === 0 && /* @__PURE__ */ jsx("span", { className: "absolute", style: { left: `${index / days.length * 100}%` }, children: label }, day)) }),
++          active && /* @__PURE__ */ jsxs("div", { role: "tooltip", className: "pointer-events-none absolute top-2 z-10 grid gap-1 rounded-lg border bg-background px-2.5 py-1.5 text-foreground shadow-md", style: { [activeIndex < days.length / 2 ? "right" : "left"]: 0 }, children: [
++            /* @__PURE__ */ jsx("span", { className: "font-medium", children: active.label }),
++            categories.map(({ id, label }) => /* @__PURE__ */ jsxs("span", { className: "flex justify-between gap-3", children: [
++              /* @__PURE__ */ jsx("span", { className: "text-muted-foreground", children: label }),
++              /* @__PURE__ */ jsx("span", { className: "font-mono tabular-nums", children: format(active.values[id]) })
++            ] }, id))
++          ] })
++        ] })
++      ] }),
++      series.length > 1 && /* @__PURE__ */ jsx("figcaption", { className: "flex flex-wrap justify-center gap-x-4 gap-y-1", children: categories.map(({ id, label, color }) => /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-1.5", children: [
++        /* @__PURE__ */ jsx("span", { "aria-hidden": "true", className: "size-2 shrink-0 rounded-xs", style: { backgroundColor: color } }),
++        label
++      ] }, id)) })
++    ] }) })
++  ] });
 +}
++export {
++  TrendChart as default
++};
 diff --git a/dist/client/panel/chat-markdown.js b/dist/client/panel/chat-markdown.js
 index d91d5336c090f92a368df1a19190bf118334078b..b17889363d90a00342a082b9fd0db8ff8b3d8e11 100644
 --- a/dist/client/panel/chat-markdown.js

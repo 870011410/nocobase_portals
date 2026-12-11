@@ -89,3 +89,65 @@ test('picks a sync start date while connecting a mail account', async ({
   await expect(dates).toBeHidden();
   await expect(receivedAfter).not.toHaveText(before);
 });
+
+test('shows stacked daily usage and lets keyboard users inspect and switch metrics', async ({
+  page,
+}) => {
+  const day = '2026-12-10';
+  const groups = [
+    { key: 'one', name: 'Agent one', inputTokens: 1200, cost: { USD: 2 } },
+    { key: 'two', name: 'Agent two', inputTokens: 800, cost: { USD: 1 } },
+  ];
+  const counts = {
+    outputTokens: 0,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+    reasoningTokens: 0,
+  };
+  const totals = {
+    ...counts,
+    key: 'total',
+    inputTokens: 2000,
+    cost: { USD: 3 },
+    runs: 2,
+    pricedRuns: 2,
+    durationMs: 0,
+  };
+  await page.route('**/api/agents/usage?*', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          from: day,
+          to: '2026-12-11',
+          groupBy: 'agent',
+          totals,
+          rows: groups.map((group) => ({ ...totals, runs: 1, ...group })),
+          daily: [
+            {
+              ...totals,
+              day,
+              series: groups.map((group) => ({ ...counts, ...group })),
+            },
+          ],
+        },
+      },
+    }),
+  );
+  await page.goto(new URL('settings/usage', appUrl).href);
+  const trend = page.getByRole('figure', { name: 'Daily trend' });
+  await expect(trend.getByText('Agent one', { exact: true })).toBeVisible();
+  await expect(trend.getByText('Agent two', { exact: true })).toBeVisible();
+  const firstDay = trend.getByRole('button', {
+    name: /Agent one: \$2.*Agent two: \$1/,
+  });
+  await firstDay.focus();
+  await expect(trend.getByRole('tooltip')).toContainText('$2');
+  await firstDay.press('ArrowRight');
+  await expect(trend.getByRole('button', { name: /^12\/11/ })).toBeFocused();
+  await page.getByRole('tab', { name: 'Tokens', exact: true }).click();
+  const tokenDay = trend.getByRole('button', {
+    name: /Agent one: 1\.2K.*Agent two: 800/,
+  });
+  await tokenDay.hover();
+  await expect(trend.getByRole('tooltip')).toContainText('1.2K');
+});
