@@ -87,6 +87,12 @@ pnpm build
 pnpm start
 ```
 
+## Performance test data
+
+Start a single isolated instance with `APP_TEST_DATA=perf`, a loopback server and public origin, samples disabled, and local drive, jobs, queue and message broker. Set `APP_STORAGE_DIR` to a dedicated directory named `perf-workspace`. Use an empty local PostgreSQL database named `perf_<name>` or the SQLite file `database.sqlite` inside that directory. Configure the normal application keys and initial administrator before starting the instance. Omit the switch for normal startup.
+
+Seed 1367 generates 2,000 customers, 20,000 opportunities and 100,000 follow-ups. Each customer has ten opportunities and each opportunity has five follow-ups. The previous ad hoc measurement used 320 of each, so start a new measurement series. The three published sales sample IDs still resolve. `performance/manifest.json` under application storage lists the IDs and relationships. `performance/params.json` supplies private test route bindings, including the invitation link token. Keep this file within the test environment. Sign in as its initial administrator for the personal API key and conversation fixtures.
+
 ## Project structure
 
 ```text
