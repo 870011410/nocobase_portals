@@ -270,6 +270,33 @@ index 0000000000000000000000000000000000000000..27ad8d4ae420a8ebe67adc6f23a7914b
 +    const stacked = chart.series.length > 1;
 +    return (_jsxs(Card, { size: 'sm', className: 'min-w-0', children: [_jsxs(CardHeader, { children: [_jsx(CardTitle, { children: t('usage.chart.title') }), _jsx(CardAction, { children: _jsx(Tabs, { value: metric, onValueChange: (value) => setChosen(value), children: _jsxs(TabsList, { "aria-label": t('usage.chart.metric'), children: [_jsx(TabsTrigger, { value: 'cost', disabled: !priced, children: t('usage.chart.cost') }), _jsx(TabsTrigger, { value: 'tokens', children: t('usage.chart.tokens') })] }) }) })] }), _jsx(CardContent, { children: _jsx(ChartContainer, { config: config, className: 'aspect-auto h-48 w-full', children: _jsxs(BarChart, { accessibilityLayer: true, data: [...chart.points], children: [_jsx(CartesianGrid, { vertical: false }), _jsx(XAxis, { dataKey: 'day', tickLine: false, axisLine: false, tickMargin: 8, minTickGap: 16, tickFormatter: dayLabel }), _jsx(YAxis, { tickLine: false, axisLine: false, width: 'auto', tickFormatter: format }), _jsx(ChartTooltip, { cursor: false, content: _jsx(ChartTooltipContent, { labelFormatter: (label) => typeof label === 'string' ? dayLabel(label) : label, formatter: (value, name) => (_jsxs("span", { className: 'flex w-full justify-between gap-3', children: [_jsx("span", { className: 'text-muted-foreground', children: config[String(name)]?.label }), _jsx("span", { className: 'font-mono tabular-nums', children: format(Number(value)) })] })) }) }), stacked ? _jsx(ChartLegend, { content: _jsx(ChartLegendContent, {}) }) : null, chart.series.map((series, index) => (_jsx(Bar, { dataKey: series.id, stackId: 'day', fill: `var(--color-${series.id})`, radius: index === chart.series.length - 1 ? [3, 3, 0, 0] : 0 }, series.id)))] }) }) })] }));
 +}
+diff --git a/dist/client/panel/chat-markdown.js b/dist/client/panel/chat-markdown.js
+index d91d5336c090f92a368df1a19190bf118334078b..b17889363d90a00342a082b9fd0db8ff8b3d8e11 100644
+--- a/dist/client/panel/chat-markdown.js
++++ b/dist/client/panel/chat-markdown.js
+@@ -6,10 +6,10 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+ import { copyText } from '@nocobase/app-client';
+ import { MermaidDiagram } from '@nocobase/markdown-mermaid';
+ import { CheckIcon, CopyIcon } from 'lucide-react';
+-import { useState } from 'react';
++import { Suspense, lazy, useState } from 'react';
+ import { Button } from '../components/ui/button.js';
+ import { useChatTranslation } from './chat-i18n.js';
+-import { MarkdownView } from './components/markdown-view.js';
++const MarkdownView = lazy(() => import('./components/markdown-view.js').then(({ MarkdownView }) => ({ default: MarkdownView })));
+ function CodeBlock({ language, source, block, }) {
+     const { t } = useChatTranslation();
+     const [copied, setCopied] = useState(false);
+@@ -23,6 +23,7 @@ function CodeBlock({ language, source, block, }) {
+                         }, children: [copied ? (_jsx(CheckIcon, { "data-icon": 'inline-start' })) : (_jsx(CopyIcon, { "data-icon": 'inline-start' })), t(copied ? 'chat.code.copied' : 'chat.code.copy')] })] }), block] }));
+ }
+ export function ChatMarkdown({ content, className, }) {
+-    return (_jsx(MarkdownView, { content: content, ...(className ? { className } : {}), renderCodeBlock: (code, block) => code.language === 'mermaid' ? (_jsx(MermaidDiagram, { source: code.source, fallback: block, className: 'my-2 overflow-x-auto [&_svg]:mx-auto' })) : (_jsx(CodeBlock, { language: code.language, source: code.source, block: block })) }));
++    const fallback = _jsx('div', { className: 'min-w-0 text-sm whitespace-pre-wrap wrap-anywhere', children: content });
++    return (_jsx(Suspense, { fallback, children: _jsx(MarkdownView, { content: content, ...(className ? { className } : {}), renderCodeBlock: (code, block) => code.language === 'mermaid' ? (_jsx(MermaidDiagram, { source: code.source, fallback: block, className: 'my-2 overflow-x-auto [&_svg]:mx-auto' })) : (_jsx(CodeBlock, { language: code.language, source: code.source, block: block })) }) }));
+ }
+ //# sourceMappingURL=chat-markdown.js.map
+\ No newline at end of file
 diff --git a/dist/client/shell/layout.js b/dist/client/shell/layout.js
 index 2ab0b56ac3cc3d568740d31c76f5d2ac67ab02a2..7210587b414ccbaed6b4c3dfbf8d99037dee8157 100644
 --- a/dist/client/shell/layout.js
