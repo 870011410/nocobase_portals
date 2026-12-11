@@ -1,0 +1,27 @@
+diff --git a/dist/lib/archive.js b/dist/lib/archive.js
+index f6f27bf0170af732b0a8e1d08ce180476d755ac6..c72bec374485a255eb2277490b8b0fefd4cb5d88 100644
+--- a/dist/lib/archive.js
++++ b/dist/lib/archive.js
+@@ -30,7 +30,7 @@ export async function inspectArchive(file) {
+     try {
+         await list({
+             file,
+-            onReadEntry(entry) {
++            async onEntry(entry) {
+                 const name = path.posix
+                     .normalize(entry.path)
+                     .replace(/^\.\//u, '')
+@@ -39,8 +39,11 @@ export async function inspectArchive(file) {
+                     forbidden.push(name);
+                 if (name === 'dist/server/embedded.js')
+                     embedded = true;
+-                if (name === 'dist/package.json')
+-                    entry.on('data', (chunk) => manifest.push(Buffer.from(chunk)));
++                if (name === 'dist/package.json') {
++                    if (entry.type !== 'File' || entry.size > 1024 * 1024)
++                        throw new Error('Invalid application manifest entry');
++                    manifest.push(Buffer.from(await entry.bytes()));
++                }
+             },
+         });
+     }
