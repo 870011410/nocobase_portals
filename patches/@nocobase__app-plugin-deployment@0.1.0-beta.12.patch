@@ -1,0 +1,122 @@
+diff --git a/dist/server/services/artifacts.js b/dist/server/services/artifacts.js
+index 6a4bfc9e40cce83a9efa8588f98125f1cfc16955..5619e7a859e6e62847e3261c79046f837f34ec93 100644
+--- a/dist/server/services/artifacts.js
++++ b/dist/server/services/artifacts.js
+@@ -2,9 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
+ import { createReadStream } from 'node:fs';
+ import { mkdir, open, rename, rm, stat } from 'node:fs/promises';
+ import path from 'node:path';
+-import { Readable } from 'node:stream';
+-import { pipeline } from 'node:stream/promises';
+-import { t as listTar } from 'tar';
++import { entries as tarEntries, list as listTar } from 'tar';
+ import { z } from 'zod';
+ import { BuildTargetSchema } from '../routes/schemas.js';
+ import { discoverPortalPackages, isPortalManifestCandidate, } from './archive-portals.js';
+@@ -200,36 +198,17 @@ export class ArtifactStorage {
+      * `null` when the archive has none. Reading stops once the file is found.
+      */
+     async readConfigExample(artifact) {
+-        const chunks = [];
+-        let found = false, complete = false;
+-        const parser = listTar({
++        for await (const entry of tarEntries(this.readArtifact(artifact), {
+             strict: true,
+             maxMetaEntrySize: 1024 * 1024,
+-            onReadEntry(entry) {
+-                const name = path.posix.normalize(entry.path).replace(/^\.\//, '');
+-                if (found ||
+-                    (name !== 'config.example.yml' && name !== 'config.example.yaml') ||
+-                    entry.type !== 'File' ||
+-                    entry.size > 1024 * 1024)
+-                    return;
+-                found = true;
+-                entry.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
+-                entry.on('end', () => {
+-                    complete = true;
+-                    parser.abort(new Error('config.example.yml read'));
+-                });
+-            },
+-        });
+-        try {
+-            await pipeline(Readable.from(this.readArtifact(artifact)), parser);
+-        }
+-        catch (error) {
+-            if (!complete)
+-                throw error;
++        })) {
++            const name = path.posix.normalize(entry.path).replace(/^\.\//, '');
++            if ((name === 'config.example.yml' || name === 'config.example.yaml') &&
++                entry.type === 'File' && entry.size <= 1024 * 1024) {
++                return Buffer.from(await entry.bytes()).toString('utf8');
++            }
+         }
+-        return found && (complete || chunks.length)
+-            ? Buffer.concat(chunks).toString('utf8')
+-            : null;
++        return null;
+     }
+     /** Removes a stored archive no artifact row refers to any longer. The local cache is disposable and stays. */
+     async remove(artifact) {
+@@ -301,10 +280,11 @@ async function inspectArchive(file) {
+     const seen = new Map(), links = new Map();
+     const dependencyManifests = new Map();
+     let dependencyManifestBytes = 0;
+-    const parser = listTar({
++    const options = {
++        input: createReadStream(file),
+         strict: true,
+         maxMetaEntrySize: 1024 * 1024,
+-        onReadEntry(entry) {
++        async onEntry(entry) {
+             const raw = entry.path;
+             const name = path.posix
+                 .normalize(raw)
+@@ -312,7 +292,9 @@ async function inspectArchive(file) {
+                 .replace(/\/$/, '');
+             total += entry.size;
+             entries++;
+-            const reject = () => parser.abort(failure('INVALID_APPLICATION_ARCHIVE', 'INVALID_ARGUMENT'));
++            const reject = () => {
++                throw failure('INVALID_APPLICATION_ARCHIVE', 'INVALID_ARGUMENT');
++            };
+             if (entries > 250000 ||
+                 total > 2 * 1024 * 1024 * 1024 ||
+                 raw.startsWith('/') ||
+@@ -358,12 +340,12 @@ async function inspectArchive(file) {
+             if (name === 'config.example.yml' || name === 'config.example.yaml') {
+                 if (entry.type !== 'File' || entry.size > 1024 * 1024)
+                     return reject();
+-                entry.on('data', (chunk) => exampleChunks.push(Buffer.from(chunk)));
++                exampleChunks.push(Buffer.from(await entry.bytes()));
+             }
+             if (name === 'dist/variables.json') {
+                 if (entry.type !== 'File' || entry.size > 1024 * 1024)
+                     return reject();
+-                entry.on('data', (chunk) => variableChunks.push(Buffer.from(chunk)));
++                variableChunks.push(Buffer.from(await entry.bytes()));
+             }
+             if (isPortalManifestCandidate(name) && entry.type === 'Directory')
+                 return reject();
+@@ -374,17 +356,17 @@ async function inspectArchive(file) {
+                     return reject();
+                 const parts = [];
+                 dependencyManifests.set(name, parts);
+-                entry.on('data', (chunk) => parts.push(Buffer.from(chunk)));
++                parts.push(Buffer.from(await entry.bytes()));
+             }
+             if (name === 'dist/package.json') {
+                 if (entry.type !== 'File' || entry.size > 1024 * 1024)
+                     return reject();
+-                entry.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
++                chunks.push(Buffer.from(await entry.bytes()));
+             }
+         },
+-    });
++    };
+     try {
+-        await pipeline(createReadStream(file), parser);
++        await listTar(options);
+     }
+     catch {
+         throw failure('INVALID_APPLICATION_ARCHIVE', 'INVALID_ARGUMENT');

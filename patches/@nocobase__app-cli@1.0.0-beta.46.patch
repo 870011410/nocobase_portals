@@ -1,0 +1,28 @@
+diff --git a/dist/tools/scripts/utils/pack-dist.mjs b/dist/tools/scripts/utils/pack-dist.mjs
+index 54ea81a5a98015da43d3a51095585b387eb77077..4b622614c1d93540978b0f824d6b8266562c13ca 100644
+--- a/dist/tools/scripts/utils/pack-dist.mjs
++++ b/dist/tools/scripts/utils/pack-dist.mjs
+@@ -19,7 +19,7 @@
+ import fs from 'node:fs';
+ import path from 'node:path';
+ 
+-import { create } from 'tar';
++import { createSync } from 'tar';
+ 
+ import { formatMegabytes } from './server-deps.mjs';
+ 
+@@ -85,13 +85,12 @@ const temporaryArchive = path.join(temporaryDirectory, 'dist.tar.gz');
+ // plausible-looking file that `tar -tzf` cannot read to the end. A truncated archive that reports success is the
+ // worst outcome available here, and the synchronous path costs about eight seconds.
+ try {
+-  create(
++  createSync(
+     {
+       cwd: rootDir,
+       file: temporaryArchive,
+       filter: includeEntry,
+       gzip: true,
+-      sync: true,
+       strict: true,
+     },
+     [
