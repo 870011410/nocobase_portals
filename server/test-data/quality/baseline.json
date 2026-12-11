@@ -1,0 +1,367 @@
+{
+  "identities": [
+    {
+      "key": "ordinary",
+      "id": "402384549314561",
+      "signIn": {
+        "username": "ordinary"
+      },
+      "grants": [],
+      "purpose": "隔离实例权限对照"
+    },
+    {
+      "key": "portalonly",
+      "id": "402384549314563",
+      "signIn": {
+        "username": "portalonly"
+      },
+      "grants": ["portal:sales/access"],
+      "purpose": "隔离实例权限对照"
+    },
+    {
+      "key": "salesreader",
+      "id": "402384731766785",
+      "signIn": {
+        "username": "salesreader"
+      },
+      "grants": ["portal:sales/access", "sales.portal.view"],
+      "purpose": "隔离实例权限对照"
+    },
+    {
+      "key": "salescreator",
+      "id": "402384731766787",
+      "signIn": {
+        "username": "salescreator"
+      },
+      "grants": [
+        "portal:sales/access",
+        "sales.portal.view",
+        "sales.portal.create"
+      ],
+      "purpose": "隔离实例权限对照"
+    },
+    {
+      "key": "saleseditor",
+      "id": "402384731766789",
+      "signIn": {
+        "username": "saleseditor"
+      },
+      "grants": [
+        "portal:sales/access",
+        "sales.portal.view",
+        "sales.portal.create",
+        "sales.portal.edit"
+      ],
+      "purpose": "隔离实例权限对照"
+    }
+  ],
+  "protected": [
+    {
+      "entity": "salesCustomers",
+      "id": "00a5de27-9596-4808-9485-038dc6c20b8b",
+      "markers": ["Quality-Sales-A-Customer", "Quality-Sales-A-Company"],
+      "read": ["salesreader", "salescreator", "saleseditor"],
+      "write": ["salescreator", "saleseditor"],
+      "readBack": "/api/portals/sales/workspace",
+      "boundary": "record-action"
+    },
+    {
+      "entity": "salesOpportunities",
+      "id": "276a6186-a338-4d39-af82-af0106527c3c",
+      "markers": ["Quality-Sales-A-Opportunity"],
+      "read": ["salesreader", "salescreator", "saleseditor"],
+      "write": ["saleseditor"],
+      "readBack": "/api/portals/sales/workspace",
+      "boundary": "record-action"
+    },
+    {
+      "entity": "salesOpportunities",
+      "id": "276a6186-a338-4d39-af82-af0106527c3c",
+      "markers": ["Quality-Sales-A-Opportunity"],
+      "read": ["salesreader", "salescreator", "saleseditor"],
+      "write": ["salescreator", "saleseditor"],
+      "readBack": "/api/portals/sales/workspace",
+      "on": ["POST /api/portals/sales/opportunities/{id}/followUps"],
+      "boundary": "record-action"
+    },
+    {
+      "entity": "salesFollowUps",
+      "id": "23fc9a45-9127-4b3b-af34-e02e06b96ae5",
+      "markers": ["Quality-Sales-A-FollowUp"],
+      "read": ["salesreader", "salescreator", "saleseditor"],
+      "write": [],
+      "readBack": "/api/portals/sales/opportunities/276a6186-a338-4d39-af82-af0106527c3c/followUps",
+      "boundary": "record-action"
+    },
+    {
+      "entity": "salesCustomers",
+      "id": "e1b1ec6e-9898-4743-9a98-ea63e1967459",
+      "markers": ["Quality-Sales-B-Customer", "Quality-Sales-B-Company"],
+      "read": ["salesreader", "salescreator", "saleseditor"],
+      "write": ["salescreator", "saleseditor"],
+      "readBack": "/api/portals/sales/workspace",
+      "boundary": "record-action"
+    },
+    {
+      "entity": "salesOpportunities",
+      "id": "10a24131-3ebf-406f-b8f3-870fb543daab",
+      "markers": ["Quality-Sales-B-Opportunity"],
+      "read": ["salesreader", "salescreator", "saleseditor"],
+      "write": ["saleseditor"],
+      "readBack": "/api/portals/sales/workspace",
+      "boundary": "record-action"
+    },
+    {
+      "entity": "salesOpportunities",
+      "id": "10a24131-3ebf-406f-b8f3-870fb543daab",
+      "markers": ["Quality-Sales-B-Opportunity"],
+      "read": ["salesreader", "salescreator", "saleseditor"],
+      "write": ["salescreator", "saleseditor"],
+      "readBack": "/api/portals/sales/workspace",
+      "on": ["POST /api/portals/sales/opportunities/{id}/followUps"],
+      "boundary": "record-action"
+    },
+    {
+      "entity": "salesFollowUps",
+      "id": "8be038dc-098b-44cc-b59f-20ca62270226",
+      "markers": ["Quality-Sales-B-FollowUp"],
+      "read": ["salesreader", "salescreator", "saleseditor"],
+      "write": [],
+      "readBack": "/api/portals/sales/opportunities/10a24131-3ebf-406f-b8f3-870fb543daab/followUps",
+      "boundary": "record-action"
+    }
+  ],
+  "entities": {
+    "A": {
+      "customerId": "00a5de27-9596-4808-9485-038dc6c20b8b",
+      "opportunityId": "276a6186-a338-4d39-af82-af0106527c3c",
+      "followUpId": "23fc9a45-9127-4b3b-af34-e02e06b96ae5"
+    },
+    "B": {
+      "customerId": "e1b1ec6e-9898-4743-9a98-ea63e1967459",
+      "opportunityId": "10a24131-3ebf-406f-b8f3-870fb543daab",
+      "followUpId": "8be038dc-098b-44cc-b59f-20ca62270226"
+    }
+  },
+  "bindings": {
+    "values": {
+      "idempotency-key": "generated-in-transport"
+    },
+    "paths": {
+      "POST /api/portals/sales/customers": {
+        "name": "Quality Scan New Customer",
+        "company": "Quality Scan New Company",
+        "phone": "",
+        "email": ""
+      },
+      "POST /api/portals/sales/opportunities": {
+        "customerId": "00a5de27-9596-4808-9485-038dc6c20b8b",
+        "title": "Quality Scan New Opportunity",
+        "amount": 60
+      },
+      "/api/portals/sales/opportunities/{id}/followUps": {
+        "id": "276a6186-a338-4d39-af82-af0106527c3c",
+        "content": "Quality scan follow-up"
+      },
+      "PATCH /api/portals/sales/opportunities/{id}": {
+        "id": "276a6186-a338-4d39-af82-af0106527c3c",
+        "stage": "proposal"
+      }
+    }
+  },
+  "declarations": [
+    {
+      "on": ["GET /api/healthz"],
+      "access": "public",
+      "reason": "OpenAPI 声明公开访问"
+    },
+    {
+      "on": ["GET /api/authentication/capabilities"],
+      "access": "public",
+      "reason": "OpenAPI 声明公开访问"
+    },
+    {
+      "on": ["POST /api/users/invitations/lookup"],
+      "access": "public",
+      "reason": "OpenAPI 声明公开访问"
+    },
+    {
+      "on": ["POST /api/users/invitations/accept"],
+      "access": "public",
+      "reason": "OpenAPI 声明公开访问"
+    },
+    {
+      "on": ["GET /api/apiKeys/members"],
+      "access": "own",
+      "reason": "端点读取当前用户的账户、会话或凭据元数据"
+    },
+    {
+      "on": ["GET /api/apiKeys/rules"],
+      "access": "own",
+      "reason": "端点读取当前用户的账户、会话或凭据元数据"
+    },
+    {
+      "on": ["GET /api/apiKeys/grantable"],
+      "access": "own",
+      "reason": "端点读取当前用户的账户、会话或凭据元数据"
+    },
+    {
+      "on": ["GET /api/apiKeys/scopeOptions"],
+      "access": "own",
+      "reason": "端点读取当前用户的账户、会话或凭据元数据"
+    },
+    {
+      "on": ["GET /api/apiKeys/scopeObjects/{group}"],
+      "access": "own",
+      "reason": "端点读取当前用户的账户、会话或凭据元数据"
+    },
+    {
+      "on": ["GET /api/apiKeys/objects/{business}"],
+      "access": "own",
+      "reason": "端点读取当前用户的账户、会话或凭据元数据"
+    },
+    {
+      "on": ["GET /api/apiKeys/scopeRecords"],
+      "access": "own",
+      "reason": "端点读取当前用户的账户、会话或凭据元数据"
+    },
+    {
+      "on": ["GET /api/apiKeys"],
+      "access": "own",
+      "reason": "端点读取当前用户的账户、会话或凭据元数据"
+    },
+    {
+      "on": ["GET /api/apiKeys/{keyId}"],
+      "access": "own",
+      "reason": "端点读取当前用户的账户、会话或凭据元数据"
+    },
+    {
+      "on": ["GET /api/apiKeys/{keyId}/catalog"],
+      "access": "own",
+      "reason": "端点读取当前用户的账户、会话或凭据元数据"
+    },
+    {
+      "on": ["GET /api/i18n/locales"],
+      "access": "public",
+      "reason": "OpenAPI 声明公开访问"
+    },
+    {
+      "on": ["GET /api/agents/dist/installScript"],
+      "access": "public",
+      "reason": "OpenAPI 声明公开访问"
+    },
+    {
+      "on": ["POST /api/agents/runners/register"],
+      "access": "public",
+      "reason": "OpenAPI 声明公开访问"
+    },
+    {
+      "on": ["GET /api/auth/get-session"],
+      "access": "public",
+      "reason": "OpenAPI 声明公开访问"
+    },
+    {
+      "on": ["POST /api/auth/get-session"],
+      "access": "public",
+      "reason": "OpenAPI 声明公开访问"
+    },
+    {
+      "on": ["POST /api/auth/sign-up/email"],
+      "access": "public",
+      "reason": "OpenAPI 声明公开访问"
+    },
+    {
+      "on": ["POST /api/auth/sign-in/email"],
+      "access": "public",
+      "reason": "OpenAPI 声明公开访问"
+    },
+    {
+      "on": ["POST /api/auth/reset-password"],
+      "access": "public",
+      "reason": "OpenAPI 声明公开访问"
+    },
+    {
+      "on": ["POST /api/auth/send-verification-email"],
+      "access": "public",
+      "reason": "OpenAPI 声明公开访问"
+    },
+    {
+      "on": ["POST /api/auth/request-password-reset"],
+      "access": "public",
+      "reason": "OpenAPI 声明公开访问"
+    },
+    {
+      "on": ["GET /api/auth/list-sessions"],
+      "access": "own",
+      "reason": "端点读取当前用户的账户、会话或凭据元数据"
+    },
+    {
+      "on": ["GET /api/auth/list-accounts"],
+      "access": "own",
+      "reason": "端点读取当前用户的账户、会话或凭据元数据"
+    },
+    {
+      "on": ["GET /api/auth/account-info"],
+      "access": "own",
+      "reason": "端点读取当前用户的账户、会话或凭据元数据"
+    },
+    {
+      "on": ["GET /api/auth/ok"],
+      "access": "public",
+      "reason": "OpenAPI 声明公开访问"
+    },
+    {
+      "on": ["POST /api/auth/sign-in/username"],
+      "access": "public",
+      "reason": "OpenAPI 声明公开访问"
+    },
+    {
+      "on": ["POST /api/auth/is-username-available"],
+      "access": "public",
+      "reason": "OpenAPI 声明公开访问"
+    },
+    {
+      "on": ["GET /api/auth/api-key/get"],
+      "access": "own",
+      "reason": "端点读取当前用户的账户、会话或凭据元数据"
+    },
+    {
+      "on": ["GET /api/auth/api-key/list"],
+      "access": "own",
+      "reason": "端点读取当前用户的账户、会话或凭据元数据"
+    },
+    {
+      "on": ["POST /api/auth/device/code"],
+      "access": "public",
+      "reason": "OpenAPI 声明公开访问"
+    },
+    {
+      "on": ["POST /api/auth/device/token"],
+      "access": "public",
+      "reason": "OpenAPI 声明公开访问"
+    },
+    {
+      "on": ["GET /api/auth/device"],
+      "access": "own",
+      "reason": "端点读取当前用户的账户、会话或凭据元数据"
+    }
+  ],
+  "authentication": {
+    "password": {
+      "path": "/api/auth/sign-in/username",
+      "body": {
+        "username": "{username}",
+        "password": "{password}"
+      },
+      "secretEnv": "QUALITY_SEED_PASSWORD"
+    },
+    "session": {
+      "path": "/api/auth/get-session"
+    },
+    "document": {
+      "path": "/api/swagger",
+      "identity": "saleseditor"
+    },
+    "signedInActions": []
+  }
+}
