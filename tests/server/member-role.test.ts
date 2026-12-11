@@ -142,6 +142,7 @@ test('saved roles control direct API access while account basics remain usable',
   expect((await session.fetch('/users/me/preferences')).status).toBe(200);
   expect((await session.fetch('/auth/sign-out', json({}))).status).toBe(200);
   expect((await session.fetch('/users/me/preferences')).status).toBe(401);
+  expect((await session.fetch('/auth/sign-out', json({}))).status).toBe(401);
   session = await signIn(testApp, {
     username: 'membercase',
     password: 'Changed-test-123!',

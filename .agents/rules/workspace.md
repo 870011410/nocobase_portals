@@ -7,3 +7,7 @@ Use ordinary packages for shared types, utilities or UI. Application-specific pa
 `pnpm dev`, `pnpm build` and `pnpm build --tar` still run from this directory. `pnpm check` first runs each internal package's `check` script, then checks the application; a missing or empty package `check` script fails before any package checks run. An application with no internal packages succeeds. The root Oxlint and Prettier configurations exclude `packages/`, because every package owns its TypeScript, lint and formatting configuration. Run a package's `fix` with `pnpm --filter <package-name> fix`.
 
 Keep internal package directories, workspace patterns and `workspace:` dependencies when merging a newer template. Template upgrades evolve the root application; they do not recreate its internal packages.
+
+## Server route ordering
+
+Keep the sign-out session check in `server/app.ts` before `addRuntimeContributions()`. The authentication plugin registers a catch-all during that call, so an application route registered later cannot protect sign-out. The plugin handles origin validation and session revocation after the check.
