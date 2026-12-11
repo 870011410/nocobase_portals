@@ -1,0 +1,465 @@
+diff --git a/dist/client/pages/skills/workbench/file-pane.js b/dist/client/pages/skills/workbench/file-pane.js
+index 7bd20f479d11a09de17eeb12df07b57f2dbae599..b71cbafeb2abe54ccfa6524bdb29f7023c0d2582 100644
+--- a/dist/client/pages/skills/workbench/file-pane.js
++++ b/dist/client/pages/skills/workbench/file-pane.js
+@@ -8,10 +8,9 @@ import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-run
+ import { useTranslation } from '@nocobase/i18n/client';
+ import { useQuery } from '@tanstack/react-query';
+ import { AlertCircleIcon, DownloadIcon, RefreshCwIcon } from 'lucide-react';
+-import { useEffect, useMemo } from 'react';
++import { lazy, Suspense, useEffect, useMemo } from 'react';
+ import { formatBytes, parseSkillMarkdown, } from '../../../../shared/skills.js';
+ import { agentsKeys } from '../../../api/keys.js';
+-import { AgMarkdown } from '../../../components/ag-markdown.js';
+ import { Alert, AlertDescription, AlertTitle, } from '../../../components/ui/alert.js';
+ import { Badge } from '../../../components/ui/badge.js';
+ import { Button } from '../../../components/ui/button.js';
+@@ -22,9 +21,14 @@ import { Textarea } from '../../../components/ui/textarea.js';
+ import { useAgentsApi } from '../../../hooks/use-agents-api.js';
+ import { isMarkdown, isScript, SKILL_MD } from './model.js';
+ import { useElementWidth } from './use-element-width.js';
++import { Spinner } from '../../../components/ui/spinner.js';
++const AgMarkdown = lazy(() => import('../../../components/ag-markdown.js').then(({ AgMarkdown }) => ({ default: AgMarkdown })));
++function MarkdownPreview({ content }) {
++    return _jsx(Suspense, { fallback: _jsx(Spinner, {}), children: _jsx(AgMarkdown, { content }) });
++}
+ function Preview({ markdown }) {
+     const { t } = useTranslation();
+-    return markdown.trim() ? (_jsx(AgMarkdown, { content: markdown })) : (_jsx("p", { className: 'text-sm text-muted-foreground', children: t('skills.editor.nothingToPreview') }));
++    return markdown.trim() ? (_jsx(MarkdownPreview, { content: markdown })) : (_jsx("p", { className: 'text-sm text-muted-foreground', children: t('skills.editor.nothingToPreview') }));
+ }
+ /** Markdown beside its preview on a wide pane, in tabs on a narrow one. */
+ function SplitEditor({ id, label, value, onChange, preview, }) {
+@@ -88,7 +92,7 @@ export function FilePane({ content, file, problems, editable, saved, onContentCh
+         const { body, frontMatter } = parseSkillMarkdown(content);
+         return (_jsxs("div", { className: 'flex min-w-0 flex-col gap-4', children: [_jsx(PaneHeader, { path: SKILL_MD, children: frontMatter.compatibility ? (_jsx(Badge, { variant: 'outline', className: 'max-w-full truncate', children: t('skills.compatibility', {
+                             value: frontMatter.compatibility,
+-                        }) })) : null }), editable ? (_jsxs(_Fragment, { children: [_jsx(FrontMatterProblems, { problems: problems }), _jsx(SplitEditor, { id: 'ag-skill-content', label: t('skills.content'), value: content, onChange: onContentChange, preview: body }), _jsx("p", { className: 'text-sm text-muted-foreground', children: t('skills.contentHint') })] })) : (_jsx("div", { className: 'rounded-lg border p-4', children: body.trim() ? (_jsx(AgMarkdown, { content: body })) : (_jsx("p", { className: 'text-sm text-muted-foreground', children: t('skills.emptyContent') })) }))] }));
++                        }) })) : null }), editable ? (_jsxs(_Fragment, { children: [_jsx(FrontMatterProblems, { problems: problems }), _jsx(SplitEditor, { id: 'ag-skill-content', label: t('skills.content'), value: content, onChange: onContentChange, preview: body }), _jsx("p", { className: 'text-sm text-muted-foreground', children: t('skills.contentHint') })] })) : (_jsx("div", { className: 'rounded-lg border p-4', children: body.trim() ? (_jsx(MarkdownPreview, { content: body })) : (_jsx("p", { className: 'text-sm text-muted-foreground', children: t('skills.emptyContent') })) }))] }));
+     }
+     const header = (_jsxs(PaneHeader, { path: file.path, children: [isScript(file) ? (_jsx(Badge, { variant: 'secondary', children: t('skills.scriptBadge') })) : null, _jsx("span", { className: 'text-xs text-muted-foreground tabular-nums', children: formatBytes(file.kind === 'text'
+                     ? new TextEncoder().encode(file.content).length
+diff --git a/dist/client/pages/usage/date-range-picker.js b/dist/client/pages/usage/date-range-picker.js
+index bfb8187ab808ca406e1afa06b7e329e3a3212c00..9bfdacd13e0d507fe4c349f6191642e40a0ed9b4 100644
+--- a/dist/client/pages/usage/date-range-picker.js
++++ b/dist/client/pages/usage/date-range-picker.js
+@@ -6,27 +6,13 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+  */
+ import { useLocale, useTranslation } from '@nocobase/i18n/client';
+ import { CalendarIcon } from 'lucide-react';
+-import { useState } from 'react';
+-import { enUS, zhCN, zhTW, ja, es, ptBR, fr, de, vi, id, ru, ko, } from 'react-day-picker/locale';
++import { lazy, Suspense, useState } from 'react';
+ import { useMediaQuery } from '../../hooks/use-media-query.js';
+ import { Button } from '../../components/ui/button.js';
+-import { Calendar } from '../../components/ui/calendar.js';
++import { Spinner } from '../../components/ui/spinner.js';
+ import { Popover, PopoverContent, PopoverTrigger, } from '../../components/ui/popover.js';
+ import { RANGE_PRESETS, formatDayRange, fromDay, presetRange, toDay, } from './model.js';
+-const calendarLocales = {
+-    'en-US': enUS,
+-    'zh-CN': zhCN,
+-    'zh-TW': zhTW,
+-    'ja-JP': ja,
+-    'es-ES': es,
+-    'pt-BR': ptBR,
+-    'fr-FR': fr,
+-    'de-DE': de,
+-    'vi-VN': vi,
+-    'id-ID': id,
+-    'ru-RU': ru,
+-    'ko-KR': ko,
+-};
++const RangeCalendar = lazy(() => import('./range-calendar.js'));
+ export function DateRangePicker({ from, to, onChange, }) {
+     const { t } = useTranslation();
+     const { locale } = useLocale();
+@@ -55,6 +41,6 @@ export function DateRangePicker({ from, to, onChange, }) {
+     return (_jsxs(Popover, { open: open, onOpenChange: close, children: [_jsxs(PopoverTrigger, { render: _jsx(Button, { variant: 'outline', "aria-label": t('usage.filters.range'), className: 'w-full justify-start font-normal sm:w-auto' }), children: [_jsx(CalendarIcon, { "data-icon": 'inline-start' }), formatDayRange(from, to, locale)] }), _jsxs(PopoverContent, { className: 'w-auto flex-col p-0 sm:flex-row sm:gap-0', align: 'start', children: [_jsx("div", { role: 'group', "aria-label": t('usage.filters.presets'), className: 'flex flex-wrap gap-1 border-b p-2 sm:w-28 sm:flex-col sm:flex-nowrap sm:border-r sm:border-b-0', children: RANGE_PRESETS.map((preset) => (_jsx(Button, { variant: 'ghost', size: 'sm', className: 'justify-start', onClick: () => {
+                                 onChange(presetRange(preset));
+                                 close(false);
+-                            }, children: t(`usage.presets.${preset}`) }, preset))) }), _jsx(Calendar, { mode: 'range', locale: calendarLocales[locale] ?? enUS, numberOfMonths: wide ? 2 : 1, defaultMonth: fromDay(wide ? from : to) ?? fromDay(to) ?? today, selected: selected, onSelect: (_range, day) => pick(day), disabled: { after: today } })] })] }));
++                            }, children: t(`usage.presets.${preset}`) }, preset))) }), _jsx(Suspense, { fallback: _jsx(Spinner, { className: 'm-4' }), children: open ? _jsx(RangeCalendar, { mode: 'range', locale, numberOfMonths: wide ? 2 : 1, defaultMonth: fromDay(wide ? from : to) ?? fromDay(to) ?? today, selected: selected, onSelect: (_range, day) => pick(day), disabled: { after: today } }) : null })] })] }));
+ }
+ //# sourceMappingURL=date-range-picker.js.map
+\ No newline at end of file
+diff --git a/dist/client/pages/usage/index.js b/dist/client/pages/usage/index.js
+index b5af9654fb71cece9953a7cd0e3e7287c0148fb1..f5a4b04a20945da8fcb50a928b2e92eedeafa8cc 100644
+--- a/dist/client/pages/usage/index.js
++++ b/dist/client/pages/usage/index.js
+@@ -18,9 +18,8 @@ import { useCan } from '@nocobase/app-plugin-authorization/client';
+ import { useLocale, useTranslation } from '@nocobase/i18n/client';
+ import { keepPreviousData, useQuery, useQueryClient, } from '@tanstack/react-query';
+ import { CircleDollarSignIcon } from 'lucide-react';
+-import { useState } from 'react';
++import { lazy, Suspense } from 'react';
+ import { Link, useSearchParams } from 'react-router';
+-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+ import { USAGE_GROUP_BYS, } from '../../../shared/reports.js';
+ import { agentsKeys } from '../../api/keys.js';
+ import { AgListSkeleton, AgLoadError } from '../../components/ag-states.js';
+@@ -28,8 +27,6 @@ import { PageContainer } from '../../components/page-container.js';
+ import { PageHeader } from '../../components/page-header.js';
+ import { RefreshButton } from '../../components/refresh-button.js';
+ import { Button } from '../../components/ui/button.js';
+-import { Card, CardAction, CardContent, CardHeader, CardTitle, } from '../../components/ui/card.js';
+-import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, } from '../../components/ui/chart.js';
+ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, } from '../../components/ui/select.js';
+ import { Spinner } from '../../components/ui/spinner.js';
+ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow, } from '../../components/ui/table.js';
+@@ -37,9 +34,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger, } from '../../components/ui/t
+ import { useAgentsApi } from '../../hooks/use-agents-api.js';
+ import { useAgentsMount } from '../../mount.js';
+ import { useText, useVocabulary } from '../../hooks/use-vocabulary.js';
+-import { STACKED_GROUP_BYS, defaultRange, formatAmount, formatCost, formatDuration, formatTokens, readGroup, rowLink, usageChart, } from './model.js';
++import { STACKED_GROUP_BYS, defaultRange, formatCost, formatDuration, formatTokens, readGroup, rowLink, } from './model.js';
+ import { DateRangePicker } from './date-range-picker.js';
+-import { PricesPanel } from './prices/index.js';
++const TrendChart = lazy(() => import('./trend-chart.js'));
++const PricesPanel = lazy(() => import('./prices/index.js').then(({ PricesPanel }) => ({ default: PricesPanel })));
+ const ALL = '__all__';
+ const COLUMNS = [
+     'runs',
+@@ -134,46 +132,9 @@ function useRowText(groupBy) {
+                                 : row.key
+                     : row.key);
+ }
+-const SERIES_COLORS = [
+-    'var(--chart-1)',
+-    'var(--chart-2)',
+-    'var(--chart-3)',
+-    'var(--chart-4)',
+-    'var(--chart-5)',
+-];
+-/** Tokens or cost day by day over the range, stacked by the top groups when the report carries series. */
+-function TrendChart({ report, groupBy, }) {
+-    const { t } = useTranslation();
+-    const { locale } = useLocale();
+-    const rowText = useRowText(groupBy);
+-    const priced = report.totals.cost !== null;
+-    const [chosen, setChosen] = useState('cost');
+-    const metric = priced ? chosen : 'tokens';
+-    const chart = usageChart(report, metric);
+-    const names = new Map(report.rows.map((row) => [row.key, rowText(row)]));
+-    const config = Object.fromEntries(chart.series.map((series, index) => [
+-        series.id,
+-        {
+-            label: series.id === 'total'
+-                ? t('usage.chart.total')
+-                : series.id === 'other'
+-                    ? t('usage.chart.other')
+-                    : (names.get(series.key ?? '') ?? series.key),
+-            color: series.id === 'other'
+-                ? 'var(--muted-foreground)'
+-                : (SERIES_COLORS[index % SERIES_COLORS.length] ?? 'var(--chart-1)'),
+-        },
+-    ]));
+-    const format = (value) => metric === 'cost' && chart.currency
+-        ? formatAmount(value, chart.currency, locale)
+-        : formatTokens(value, locale);
+-    const dayLabel = (day) => new Intl.DateTimeFormat(locale, {
+-        month: 'numeric',
+-        day: 'numeric',
+-        timeZone: 'UTC',
+-    }).format(new Date(`${day}T00:00:00Z`));
+-    const stacked = chart.series.length > 1;
+-    return (_jsxs(Card, { size: 'sm', className: 'min-w-0', children: [_jsxs(CardHeader, { children: [_jsx(CardTitle, { children: t('usage.chart.title') }), _jsx(CardAction, { children: _jsx(Tabs, { value: metric, onValueChange: (value) => setChosen(value), children: _jsxs(TabsList, { "aria-label": t('usage.chart.metric'), children: [_jsx(TabsTrigger, { value: 'cost', disabled: !priced, children: t('usage.chart.cost') }), _jsx(TabsTrigger, { value: 'tokens', children: t('usage.chart.tokens') })] }) }) })] }), _jsx(CardContent, { children: _jsx(ChartContainer, { config: config, className: 'aspect-auto h-48 w-full', children: _jsxs(BarChart, { accessibilityLayer: true, data: [...chart.points], children: [_jsx(CartesianGrid, { vertical: false }), _jsx(XAxis, { dataKey: 'day', tickLine: false, axisLine: false, tickMargin: 8, minTickGap: 16, tickFormatter: dayLabel }), _jsx(YAxis, { tickLine: false, axisLine: false, width: 'auto', tickFormatter: format }), _jsx(ChartTooltip, { cursor: false, content: _jsx(ChartTooltipContent, { labelFormatter: (label) => typeof label === 'string' ? dayLabel(label) : label, formatter: (value, name) => (_jsxs("span", { className: 'flex w-full justify-between gap-3', children: [_jsx("span", { className: 'text-muted-foreground', children: config[String(name)]?.label }), _jsx("span", { className: 'font-mono tabular-nums', children: format(Number(value)) })] })) }) }), stacked ? _jsx(ChartLegend, { content: _jsx(ChartLegendContent, {}) }) : null, chart.series.map((series, index) => (_jsx(Bar, { dataKey: series.id, stackId: 'day', fill: `var(--color-${series.id})`, radius: index === chart.series.length - 1 ? [3, 3, 0, 0] : 0 }, series.id)))] }) }) })] }));
++function UsageTrendChart({ report }) {
++    const rowText = useRowText(report.groupBy);
++    return (_jsx(Suspense, { fallback: _jsx(AgListSkeleton, { rows: 4 }), children: _jsx(TrendChart, { report, rowText }) }));
+ }
+ function UsageTable({ report, groupBy, groupLabel, }) {
+     const { t } = useTranslation();
+@@ -238,7 +199,7 @@ export default function UsagePage() {
+             search.delete('tab');
+         setParams(search, { replace: true });
+     };
+-    return (_jsxs(PageContainer, { children: [_jsx(PageHeader, { title: t('usage.title'), description: t('usage.description'), actions: _jsx(RefreshButton, { onRefresh: refresh }) }), readPrices ? (_jsxs(Tabs, { value: tab, onValueChange: (next) => showTab(next), className: 'gap-4', children: [_jsxs(TabsList, { variant: 'line', className: 'w-max', children: [_jsx(TabsTrigger, { value: 'usage', "data-testid": 'usage-tab-usage', children: t('usage.tabs.usage') }), _jsxs(TabsTrigger, { value: 'prices', "data-testid": 'usage-tab-prices', children: [_jsx(CircleDollarSignIcon, {}), t('usage.tabs.prices')] })] }), _jsx(TabsContent, { value: 'usage', children: _jsx(UsageView, { canSetPrices: true, onSetPrices: () => showTab('prices') }) }), _jsx(TabsContent, { value: 'prices', "data-testid": 'usage-prices', children: tab === 'prices' ? _jsx(PricesPanel, {}) : null })] })) : (_jsx(UsageView, { canSetPrices: false, onSetPrices: () => undefined }))] }));
++    return (_jsxs(PageContainer, { children: [_jsx(PageHeader, { title: t('usage.title'), description: t('usage.description'), actions: _jsx(RefreshButton, { onRefresh: refresh }) }), readPrices ? (_jsxs(Tabs, { value: tab, onValueChange: (next) => showTab(next), className: 'gap-4', children: [_jsxs(TabsList, { variant: 'line', className: 'w-max', children: [_jsx(TabsTrigger, { value: 'usage', "data-testid": 'usage-tab-usage', children: t('usage.tabs.usage') }), _jsxs(TabsTrigger, { value: 'prices', "data-testid": 'usage-tab-prices', children: [_jsx(CircleDollarSignIcon, {}), t('usage.tabs.prices')] })] }), _jsx(TabsContent, { value: 'usage', children: _jsx(UsageView, { canSetPrices: true, onSetPrices: () => showTab('prices') }) }), _jsx(TabsContent, { value: 'prices', "data-testid": 'usage-prices', children: tab === 'prices' ? _jsx(Suspense, { fallback: _jsx(AgListSkeleton, { rows: 4 }), children: _jsx(PricesPanel, {}) }) : null })] })) : (_jsx(UsageView, { canSetPrices: false, onSetPrices: () => undefined }))] }));
+ }
+ /** The toolbar, the chart, the table and the other model use. */
+ function UsageView({ canSetPrices, onSetPrices, }) {
+@@ -281,7 +242,7 @@ function UsageView({ canSetPrices, onSetPrices, }) {
+         content = _jsx(AgListSkeleton, { rows: 4 });
+     else {
+         const report = usage.data;
+-        content = (_jsxs("div", { className: 'space-y-3', children: [report.rows.length > 0 ? (_jsx(TrendChart, { report: report, groupBy: report.groupBy })) : null, _jsx(UsageTable, { report: report, groupBy: report.groupBy, groupLabel: groupLabel(report.groupBy) }), report.totals.pricedRuns < report.totals.runs ? (_jsxs("p", { className: 'text-xs text-muted-foreground', children: [t('usage.pricedNote', {
++        content = (_jsxs("div", { className: 'space-y-3', children: [report.rows.length > 0 ? (_jsx(UsageTrendChart, { report })) : null, _jsx(UsageTable, { report: report, groupBy: report.groupBy, groupLabel: groupLabel(report.groupBy) }), report.totals.pricedRuns < report.totals.runs ? (_jsxs("p", { className: 'text-xs text-muted-foreground', children: [t('usage.pricedNote', {
+                             priced: report.totals.pricedRuns,
+                             total: report.totals.runs,
+                             models: report.unpricedModels
+diff --git a/dist/client/pages/usage/range-calendar.js b/dist/client/pages/usage/range-calendar.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..c8eeb30d0376b66fb9fa812dc641896daf2564cb
+--- /dev/null
++++ b/dist/client/pages/usage/range-calendar.js
+@@ -0,0 +1,21 @@
++import { jsx as _jsx } from "react/jsx-runtime";
++import { enUS, zhCN, zhTW, ja, es, ptBR, fr, de, vi, id, ru, ko, } from 'react-day-picker/locale';
++import { Calendar } from '../../components/ui/calendar.js';
++
++const calendarLocales = {
++    'en-US': enUS,
++    'zh-CN': zhCN,
++    'zh-TW': zhTW,
++    'ja-JP': ja,
++    'es-ES': es,
++    'pt-BR': ptBR,
++    'fr-FR': fr,
++    'de-DE': de,
++    'vi-VN': vi,
++    'id-ID': id,
++    'ru-RU': ru,
++    'ko-KR': ko,
++};
++export default function RangeCalendar({ locale, ...props }) {
++    return _jsx(Calendar, { ...props, locale: calendarLocales[locale] ?? enUS });
++}
+diff --git a/dist/client/pages/usage/trend-chart.js b/dist/client/pages/usage/trend-chart.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..ab00c3754b893a0610af7ac9bdc0cb8fdf22b0d2
+--- /dev/null
++++ b/dist/client/pages/usage/trend-chart.js
+@@ -0,0 +1,111 @@
++import { jsx, jsxs } from "react/jsx-runtime";
++import { useLocale, useTranslation } from "@nocobase/i18n/client";
++import { useId, useState } from "react";
++import { Tabs, TabsList, TabsTrigger } from "../../components/ui/tabs.js";
++import { Card, CardAction, CardContent, CardHeader, CardTitle } from "../../components/ui/card.js";
++import { formatAmount, formatTokens, usageChart } from "./model.js";
++const COLORS = [
++  "var(--chart-1)",
++  "var(--chart-2)",
++  "var(--chart-3)",
++  "var(--chart-4)",
++  "var(--chart-5)"
++];
++function TrendChart({ report, rowText }) {
++  const { t } = useTranslation();
++  const { locale } = useLocale();
++  const titleId = useId();
++  const [chosen, setChosen] = useState("cost");
++  const [activeDay, setActiveDay] = useState(null);
++  const priced = report.totals.cost !== null;
++  const metric = priced ? chosen : "tokens";
++  const { currency, series, points } = usageChart(report, metric);
++  const names = new Map(report.rows.map((row) => [row.key, rowText(row)]));
++  const categories = series.map(({ id, key }, index) => ({
++    id,
++    label: id === "total" || id === "other" ? t(`usage.chart.${id}`) : names.get(key) ?? key,
++    color: id === "other" ? "var(--muted-foreground)" : COLORS[index % COLORS.length]
++  }));
++  const format = (value) => metric === "cost" && currency ? formatAmount(value, currency, locale) : formatTokens(value, locale);
++  const dateFormat = new Intl.DateTimeFormat(locale, {
++    month: "numeric",
++    day: "numeric",
++    timeZone: "UTC"
++  });
++  const days = points.map(({ day, ...values }) => ({
++    day,
++    label: dateFormat.format(/* @__PURE__ */ new Date(`${day}T00:00:00Z`)),
++    values,
++    total: categories.reduce((sum, { id }) => sum + values[id], 0)
++  }));
++  const peak = Math.max(0, ...days.map(({ total }) => total));
++  const magnitude = 10 ** Math.floor(Math.log10(peak || 1));
++  const step = (Math.ceil(peak / magnitude) || 1) * magnitude / 4;
++  const activeIndex = days.findIndex(({ day }) => day === activeDay);
++  const active = days[activeIndex];
++  const labelStride = Math.max(1, Math.ceil(days.length / 6));
++  return /* @__PURE__ */ jsxs(Card, { size: "sm", className: "min-w-0", children: [
++    /* @__PURE__ */ jsxs(CardHeader, { children: [
++      /* @__PURE__ */ jsx(CardTitle, { id: titleId, children: t("usage.chart.title") }),
++      /* @__PURE__ */ jsx(CardAction, { children: /* @__PURE__ */ jsx(Tabs, { value: metric, onValueChange: setChosen, children: /* @__PURE__ */ jsxs(TabsList, { "aria-label": t("usage.chart.metric"), children: [
++        /* @__PURE__ */ jsx(TabsTrigger, { value: "cost", disabled: !priced, children: t("usage.chart.cost") }),
++        /* @__PURE__ */ jsx(TabsTrigger, { value: "tokens", children: t("usage.chart.tokens") })
++      ] }) }) })
++    ] }),
++    /* @__PURE__ */ jsx(CardContent, { children: /* @__PURE__ */ jsxs("figure", { "aria-labelledby": titleId, className: "flex min-w-0 flex-col gap-2 text-xs text-muted-foreground", children: [
++      /* @__PURE__ */ jsxs("div", { className: "flex min-w-0 items-start gap-2", children: [
++        /* @__PURE__ */ jsx("div", { "aria-hidden": "true", className: "flex h-40 shrink-0 flex-col justify-between text-right tabular-nums", children: [4, 3, 2, 1, 0].map((tick) => /* @__PURE__ */ jsx("span", { children: format(tick * step) }, tick)) }),
++        /* @__PURE__ */ jsxs("div", { className: "relative min-w-0 flex-1", children: [
++          /* @__PURE__ */ jsx("div", { "aria-hidden": "true", className: "pointer-events-none absolute inset-x-0 top-0 flex h-40 flex-col justify-between", children: [4, 3, 2, 1, 0].map((tick) => /* @__PURE__ */ jsx("div", { className: "border-b" }, tick)) }),
++          /* @__PURE__ */ jsx(
++            "div",
++            {
++              className: "relative grid h-40",
++              style: { gridTemplateColumns: `repeat(${days.length}, minmax(0,1fr))` },
++              onMouseLeave: (event) => {
++                if (!event.currentTarget.contains(document.activeElement)) setActiveDay(null);
++              },
++              children: days.map(({ day, label, values, total }, index) => /* @__PURE__ */ jsx(
++                "button",
++                {
++                  type: "button",
++                  tabIndex: index === Math.max(0, activeIndex) ? 0 : -1,
++                  "aria-label": [label, ...categories.map(({ id, label: label2 }) => `${label2}: ${format(values[id])}`)].join(", "),
++                  className: "flex h-full min-w-0 items-end justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring",
++                  onMouseEnter: () => setActiveDay(day),
++                  onFocus: () => setActiveDay(day),
++                  onBlur: () => setActiveDay(null),
++                  onClick: () => setActiveDay(day),
++                  onKeyDown: (event) => {
++                    if (event.key === "Escape") setActiveDay(null);
++                    const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: days.length - 1 }[event.key];
++                    if (next === void 0) return;
++                    event.preventDefault();
++                    event.currentTarget.parentElement?.children[next]?.focus();
++                  },
++                  children: total > 0 && /* @__PURE__ */ jsx("span", { "aria-hidden": "true", className: "flex w-4/5 max-w-12 flex-col-reverse overflow-hidden rounded-t-sm", style: { height: `${total / (4 * step) * 100}%` }, children: categories.map(({ id, color }) => /* @__PURE__ */ jsx("span", { style: { flexGrow: values[id], flexBasis: 0, backgroundColor: color } }, id)) })
++                },
++                day
++              ))
++            }
++          ),
++          /* @__PURE__ */ jsx("div", { "aria-hidden": "true", className: "relative mt-1 h-4 whitespace-nowrap", children: days.map(({ day, label }, index) => index % labelStride === 0 && /* @__PURE__ */ jsx("span", { className: "absolute", style: { left: `${index / days.length * 100}%` }, children: label }, day)) }),
++          active && /* @__PURE__ */ jsxs("div", { role: "tooltip", className: "pointer-events-none absolute top-2 z-10 grid gap-1 rounded-lg border bg-background px-2.5 py-1.5 text-foreground shadow-md", style: { [activeIndex < days.length / 2 ? "right" : "left"]: 0 }, children: [
++            /* @__PURE__ */ jsx("span", { className: "font-medium", children: active.label }),
++            categories.map(({ id, label }) => /* @__PURE__ */ jsxs("span", { className: "flex justify-between gap-3", children: [
++              /* @__PURE__ */ jsx("span", { className: "text-muted-foreground", children: label }),
++              /* @__PURE__ */ jsx("span", { className: "font-mono tabular-nums", children: format(active.values[id]) })
++            ] }, id))
++          ] })
++        ] })
++      ] }),
++      series.length > 1 && /* @__PURE__ */ jsx("figcaption", { className: "flex flex-wrap justify-center gap-x-4 gap-y-1", children: categories.map(({ id, label, color }) => /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-1.5", children: [
++        /* @__PURE__ */ jsx("span", { "aria-hidden": "true", className: "size-2 shrink-0 rounded-xs", style: { backgroundColor: color } }),
++        label
++      ] }, id)) })
++    ] }) })
++  ] });
++}
++export {
++  TrendChart as default
++};
+diff --git a/dist/client/panel/chat-markdown.js b/dist/client/panel/chat-markdown.js
+index d91d5336c090f92a368df1a19190bf118334078b..b17889363d90a00342a082b9fd0db8ff8b3d8e11 100644
+--- a/dist/client/panel/chat-markdown.js
++++ b/dist/client/panel/chat-markdown.js
+@@ -6,10 +6,10 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+ import { copyText } from '@nocobase/app-client';
+ import { MermaidDiagram } from '@nocobase/markdown-mermaid';
+ import { CheckIcon, CopyIcon } from 'lucide-react';
+-import { useState } from 'react';
++import { Suspense, lazy, useState } from 'react';
+ import { Button } from '../components/ui/button.js';
+ import { useChatTranslation } from './chat-i18n.js';
+-import { MarkdownView } from './components/markdown-view.js';
++const MarkdownView = lazy(() => import('./components/markdown-view.js').then(({ MarkdownView }) => ({ default: MarkdownView })));
+ function CodeBlock({ language, source, block, }) {
+     const { t } = useChatTranslation();
+     const [copied, setCopied] = useState(false);
+@@ -23,6 +23,7 @@ function CodeBlock({ language, source, block, }) {
+                         }, children: [copied ? (_jsx(CheckIcon, { "data-icon": 'inline-start' })) : (_jsx(CopyIcon, { "data-icon": 'inline-start' })), t(copied ? 'chat.code.copied' : 'chat.code.copy')] })] }), block] }));
+ }
+ export function ChatMarkdown({ content, className, }) {
+-    return (_jsx(MarkdownView, { content: content, ...(className ? { className } : {}), renderCodeBlock: (code, block) => code.language === 'mermaid' ? (_jsx(MermaidDiagram, { source: code.source, fallback: block, className: 'my-2 overflow-x-auto [&_svg]:mx-auto' })) : (_jsx(CodeBlock, { language: code.language, source: code.source, block: block })) }));
++    const fallback = _jsx('div', { className: 'min-w-0 text-sm whitespace-pre-wrap wrap-anywhere', children: content });
++    return (_jsx(Suspense, { fallback, children: _jsx(MarkdownView, { content: content, ...(className ? { className } : {}), renderCodeBlock: (code, block) => code.language === 'mermaid' ? (_jsx(MermaidDiagram, { source: code.source, fallback: block, className: 'my-2 overflow-x-auto [&_svg]:mx-auto' })) : (_jsx(CodeBlock, { language: code.language, source: code.source, block: block })) }) }));
+ }
+ //# sourceMappingURL=chat-markdown.js.map
+\ No newline at end of file
+diff --git a/dist/client/shell/layout.js b/dist/client/shell/layout.js
+index 2ab0b56ac3cc3d568740d31c76f5d2ac67ab02a2..7210587b414ccbaed6b4c3dfbf8d99037dee8157 100644
+--- a/dist/client/shell/layout.js
++++ b/dist/client/shell/layout.js
+@@ -4,7 +4,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+  * What the plugin adds to the application's signed-in layout (`layoutExtensions`): a provider around it, holding the
+  * panel's state for the signed-in person (`ChatProvider`, the AI form registry), and the panel beside the content. The
+  * provider is small and always there, so the ✦ button, "Ask Agent" and the pages' context reach it; the panel itself is
+- * a separate chunk (`client/panel/`), downloaded once the page is idle after sign-in, or earlier when the Agent button
++ * a separate chunk (`client/panel/`), downloaded when the Agent button
+  * is hovered or focused or the panel opens. Until it arrives, a placeholder of the same size stands in for it.
+  */
+ import { useApiClient, useRealtimeReadiness } from '@nocobase/app-client';
+@@ -21,56 +21,7 @@ import { agentsQueryClient } from '../query.js';
+ import { AgentsOptionsContext } from './options.js';
+ import { ChatPanelPlaceholder } from './panel-placeholder.js';
+ import { ChatPanelPreloadContext, chatPanelPreloader, loadChatPanel, loadedChatPanel, useChatPanelPreload, } from './panel-preload.js';
+-/** `requestIdleCallback`, or a short timer where the browser has none (Safari). */
+-function whenIdle(callback) {
+-    if (typeof window.requestIdleCallback === 'function') {
+-        const handle = window.requestIdleCallback(callback, { timeout: 5_000 });
+-        return () => window.cancelIdleCallback(handle);
+-    }
+-    const handle = window.setTimeout(callback, 1_000);
+-    return () => window.clearTimeout(handle);
+-}
+-/** How long no request of the page may finish before the panel's preload starts, and the longest wait for that. */
+-const QUIET_MS = 1_000;
+-const QUIET_LIMIT_MS = 10_000;
+-/**
+- * `callback` once the page's own requests have settled (none finished for `QUIET_MS`, or `QUIET_LIMIT_MS` at most)
+- * and the browser is idle, so the preload does not take bandwidth from what the page is still loading.
+- */
+-function whenPageSettles(callback) {
+-    let cancelIdle = () => { };
+-    let quiet;
+-    let observer = null;
+-    const settle = () => {
+-        observer?.disconnect();
+-        window.clearTimeout(quiet);
+-        window.clearTimeout(limit);
+-        cancelIdle = whenIdle(callback);
+-    };
+-    const wait = () => {
+-        window.clearTimeout(quiet);
+-        quiet = window.setTimeout(settle, QUIET_MS);
+-    };
+-    const limit = window.setTimeout(settle, QUIET_LIMIT_MS);
+-    try {
+-        observer = new PerformanceObserver(wait);
+-        observer.observe({ type: 'resource' });
+-    }
+-    catch {
+-        // Without resource timing, the quiet period starts at the load event.
+-    }
+-    wait();
+-    return () => {
+-        observer?.disconnect();
+-        window.clearTimeout(quiet);
+-        window.clearTimeout(limit);
+-        cancelIdle();
+-    };
+-}
+-/**
+- * Loads the panel ahead of its first opening: once the page has loaded and settled and the browser is idle, then the conversation
+- * list once the realtime topic is subscribed. Children reach `preload` through `useChatPanelPreload()`.
+- */
++// Keep the chat workspace off unrelated pages until there is intent to open it.
+ function PanelPreload({ children }) {
+     const api = useApiClient();
+     const { available } = useChatPanel();
+@@ -81,32 +32,6 @@ function PanelPreload({ children }) {
+         if (available)
+             preloader(subscribed);
+     }, [preloader, available, subscribed]);
+-    const [idle, setIdle] = useState(false);
+-    useEffect(() => {
+-        if (!available)
+-            return undefined;
+-        // A person who asked the browser to save data downloads the panel when they reach for it.
+-        if (navigator.connection
+-            ?.saveData)
+-            return undefined;
+-        let cancel = () => { };
+-        const schedule = () => {
+-            cancel = whenPageSettles(() => setIdle(true));
+-        };
+-        if (document.readyState === 'complete')
+-            schedule();
+-        else
+-            window.addEventListener('load', schedule, { once: true });
+-        return () => {
+-            window.removeEventListener('load', schedule);
+-            cancel();
+-        };
+-    }, [available]);
+-    // Again once the topic is subscribed, for the conversation list; what is already fresh is not fetched again.
+-    useEffect(() => {
+-        if (idle)
+-            preload();
+-    }, [idle, preload]);
+     return (_jsx(ChatPanelPreloadContext.Provider, { value: preload, children: children }));
+ }
+ /** The panel state belongs to one person: a sign-out or a change of person starts from nothing. */
