@@ -51,7 +51,7 @@ const SELECTED =
  * what waits on the viewer, such as unread messages or requests to decide; `live` is work under way, such as runs in
  * progress, with `hint` as its words for the tooltip and screen readers. Zero shows nothing.
  */
-export type NavigationBadge =
+type NavigationBadge =
   | number
   | { readonly count: number; readonly live: true; readonly hint: string };
 

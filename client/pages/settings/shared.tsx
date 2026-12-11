@@ -5,7 +5,6 @@ import { useTranslation } from '@nocobase/i18n/client';
 import type { ReactElement, ReactNode } from 'react';
 import { Button } from '#components/ui/button';
 import { Alert, AlertDescription } from '#components/ui/alert';
-import { Skeleton } from '#components/ui/skeleton';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -73,16 +72,6 @@ export function SettingsError({
     <Alert variant='destructive'>
       <AlertDescription>{content}</AlertDescription>
     </Alert>
-  );
-}
-export function SettingsLoading(): ReactElement {
-  const { t } = useTranslation();
-  return (
-    <div aria-label={t('settings.loading')} className='flex flex-col gap-3'>
-      <Skeleton className='h-10 w-full' />
-      <Skeleton className='h-20 w-full' />
-      <Skeleton className='h-20 w-full' />
-    </div>
   );
 }
 export function ConfirmAction({
