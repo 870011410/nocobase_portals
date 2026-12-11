@@ -130,3 +130,68 @@ test('enforces sales grants and persists linked records with replay protection',
     { content: 'Review is scheduled' },
   ]);
 });
+
+test('bounds each sales list and resolves selections independently of the current pages', async ({
+  testApp,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const createCustomer = async () => {
+    const response = await admin.fetch(
+      '/portals/sales/customers',
+      write({ name: randomUUID(), company: 'Paged', phone: '', email: '' }),
+    );
+    expect(response.status).toBe(201);
+    return (await response.json()).data.id as string;
+  };
+  const customerId = await createCustomer();
+  for (let index = 0; index < 21; index++) {
+    await createCustomer();
+    const response = await admin.fetch(
+      '/portals/sales/opportunities',
+      write({ customerId, title: 'Paged ' + index, amount: 10 }),
+    );
+    expect(response.status).toBe(201);
+  }
+  const path = '/portals/sales/workspace';
+  const read = async (query: string) => {
+    const response = await admin.fetch(path + '?' + query);
+    expect(response.status).toBe(200);
+    return (await response.json()).data;
+  };
+  const first = await read('stage=lead&customerId=' + customerId);
+  expect(first.customers).toHaveLength(20);
+  expect(first.opportunities).toHaveLength(20);
+  expect(first.related).toHaveLength(20);
+  expect(first.stageCounts.lead).toBe(21);
+  expect(first).toMatchObject({
+    moreCustomers: true,
+    moreOpportunities: true,
+    moreRelated: true,
+  });
+  const selected = first.opportunities[0].id;
+  const last = await read(
+    new URLSearchParams({
+      customerPage: '2',
+      opportunityPage: '2',
+      relatedPage: '2',
+      stage: 'lead',
+      customerId,
+      opportunityId: selected,
+    }).toString(),
+  );
+  expect(last.opportunities).toHaveLength(1);
+  expect(last.related).toHaveLength(1);
+  expect(last.opportunities[0].id).not.toBe(selected);
+  expect(last.customerNames[customerId]).toBe(first.customer.name);
+  expect(last).toMatchObject({
+    moreCustomers: false,
+    moreOpportunities: false,
+    moreRelated: false,
+    customer: { id: customerId },
+    opportunity: { id: selected },
+  });
+  const lost = await read('stage=lost');
+  expect(lost.opportunities).toEqual([]);
+  expect(lost.stageCounts.lead).toBe(21);
+  expect((await admin.fetch(path + '?opportunityPage=0')).status).toBe(400);
+});
