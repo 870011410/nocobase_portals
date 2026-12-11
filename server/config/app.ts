@@ -11,8 +11,18 @@ import {
   resolveAppNameFromBasePath,
 } from '@nocobase/app-server/support';
 
-const app: AppConfigFactory<AppIdentityConfig> = defineAppConfig({
+const app: AppConfigFactory<AppIdentityConfig> = defineAppConfig<
+  AppIdentityConfig & { testData?: string }
+>({
+  validate(config, context) {
+    if (config.testData !== undefined && config.testData !== 'perf')
+      context.error('testData', 'Use perf or omit the setting.');
+  },
   env: {
+    APP_TEST_DATA: envString('testData', {
+      description: 'Generate the isolated performance baseline (perf).',
+      required: false,
+    }),
     APP_PUBLIC_ORIGIN: envString('publicOrigin', {
       description:
         'The origin browsers reach the application at, such as https://apps.example.com, for callbacks and redirects.',
