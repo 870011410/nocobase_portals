@@ -32,12 +32,57 @@ type Opportunity = {
   stage: Stage;
 };
 type FollowUp = { id: string; content: string; followedAt: string };
-type Workspace = { customers: Customer[]; opportunities: Opportunity[] };
+type Workspace = {
+  customers: Customer[];
+  opportunities: Opportunity[];
+  customerNames: Record<string, string>;
+  stageCounts: Partial<Record<Stage, number>>;
+  customer?: Customer;
+  opportunity?: Opportunity;
+  related: Opportunity[];
+  moreCustomers: boolean;
+  moreOpportunities: boolean;
+  moreRelated: boolean;
+};
 const resource = { type: 'composite', id: 'sales.portal' };
 const emptyCustomer = { name: '', company: '', phone: '', email: '' };
 const customerFields = ['name', 'company', 'phone', 'email'] as const;
 const selectStyle =
   'h-9 w-full rounded-md border border-input bg-background px-3 text-sm';
+
+function Pagination({
+  page,
+  more,
+  onChange,
+  label,
+}: {
+  page: number;
+  more: boolean;
+  onChange: (page: number) => void;
+  label: string;
+}) {
+  const { t } = useTranslation();
+  if (page === 1 && !more) return null;
+  return (
+    <nav aria-label={label} className='flex items-center gap-2 pt-2'>
+      <Button
+        variant='outline'
+        disabled={page === 1}
+        onClick={() => onChange(page - 1)}
+      >
+        {t('dataTable.previousPage')}
+      </Button>
+      <span>{page}</span>
+      <Button
+        variant='outline'
+        disabled={!more}
+        onClick={() => onChange(page + 1)}
+      >
+        {t('dataTable.nextPage')}
+      </Button>
+    </nav>
+  );
+}
 
 export default function SalesPage(): ReactElement {
   const { t } = useTranslation();
@@ -57,22 +102,26 @@ export default function SalesPage(): ReactElement {
   const [nextStage, setNextStage] = useState<Stage>();
   const [message, setMessage] = useState<{ text: string; error: boolean }>();
 
+  const [customerPage, setCustomerPage] = useState(1);
+  const [opportunityPage, setOpportunityPage] = useState(1);
+  const [relatedPage, setRelatedPage] = useState(1);
+  const query = {
+    customerPage,
+    opportunityPage,
+    relatedPage,
+    stage,
+    customerId: customerId || undefined,
+    opportunityId: opportunityId || undefined,
+  };
   const workspace = useQuery({
-    queryKey: ['salesWorkspace', userId],
+    queryKey: api.portalQueryKey('workspace', query),
     enabled: canView,
     queryFn: ({ signal }) =>
-      api.request<{ data: Workspace }>({ path: 'workspace', signal }),
+      api.request<{ data: Workspace }>({ path: 'workspace', query, signal }),
   });
   const customers = workspace.data?.data.customers ?? [];
-  const opportunities = workspace.data?.data.opportunities ?? [];
-  const customer = customers.find((item) => item.id === customerId);
-  const opportunity = opportunities.find((item) => item.id === opportunityId);
-  const related = opportunities.filter(
-    (item) => item.customerId === customer?.id,
-  );
-  const visible = stage
-    ? opportunities.filter((item) => item.stage === stage)
-    : opportunities;
+  const visible = workspace.data?.data.opportunities ?? [];
+  const { customer, opportunity, related = [] } = workspace.data?.data ?? {};
   const followUps = useQuery({
     queryKey: ['salesFollowUps', userId, opportunityId],
     enabled: canView && Boolean(opportunity),
@@ -124,11 +173,17 @@ export default function SalesPage(): ReactElement {
 
   function openCustomer(id: string) {
     setCustomerId(id);
+    setRelatedPage(1);
     setOpportunityId('');
     setTitle('');
     setAmount('');
     setFollowUp('');
     setNextStage(undefined);
+  }
+
+  function filterStage(value?: Stage) {
+    setStage(value);
+    setOpportunityPage(1);
   }
 
   function openOpportunity(item: Opportunity) {
@@ -192,11 +247,11 @@ export default function SalesPage(): ReactElement {
                 variant={stage === item ? 'secondary' : 'outline'}
                 aria-pressed={stage === item}
                 className='h-auto min-h-20 flex-col items-start gap-1 whitespace-normal px-4 py-3 text-left'
-                onClick={() => setStage(stage === item ? undefined : item)}
+                onClick={() => filterStage(stage === item ? undefined : item)}
               >
                 <span>{t(`sales.stages.${item}`)}</span>
                 <span className='text-2xl font-semibold tabular-nums'>
-                  {opportunities.filter((row) => row.stage === item).length}
+                  {workspace.data?.data.stageCounts[item] ?? 0}
                 </span>
               </Button>
             ))}
@@ -286,6 +341,12 @@ export default function SalesPage(): ReactElement {
                     </li>
                   ))}
                 </ul>
+                <Pagination
+                  page={customerPage}
+                  more={workspace.data.data.moreCustomers}
+                  onChange={setCustomerPage}
+                  label={t('sales.customers')}
+                />
               </CardContent>
             </Card>
             <Card>
@@ -297,7 +358,10 @@ export default function SalesPage(): ReactElement {
               </CardHeader>
               <CardContent>
                 {stage && (
-                  <Button variant='ghost' onClick={() => setStage(undefined)}>
+                  <Button
+                    variant='ghost'
+                    onClick={() => filterStage(undefined)}
+                  >
                     {t('sales.allStages')}
                   </Button>
                 )}
@@ -318,8 +382,9 @@ export default function SalesPage(): ReactElement {
                         <span className='min-w-0 break-words'>
                           {item.title}
                           <span className='block text-muted-foreground'>
-                            {customers.find((row) => row.id === item.customerId)
-                              ?.name ?? t('sales.unknownCustomer')}
+                            {workspace.data?.data.customerNames[
+                              item.customerId
+                            ] ?? t('sales.unknownCustomer')}
                           </span>
                         </span>
                         <span className='shrink-0 text-muted-foreground'>
@@ -329,6 +394,12 @@ export default function SalesPage(): ReactElement {
                     </li>
                   ))}
                 </ul>
+                <Pagination
+                  page={opportunityPage}
+                  more={workspace.data.data.moreOpportunities}
+                  onChange={setOpportunityPage}
+                  label={t('sales.opportunities')}
+                />
               </CardContent>
             </Card>
           </div>
@@ -428,6 +499,12 @@ export default function SalesPage(): ReactElement {
                       </li>
                     ))}
                   </ul>
+                  <Pagination
+                    page={relatedPage}
+                    more={workspace.data.data.moreRelated}
+                    onChange={setRelatedPage}
+                    label={t('sales.relatedOpportunities')}
+                  />
                   {opportunity && (
                     <section
                       aria-labelledby='sales-opportunity-detail'
