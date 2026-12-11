@@ -9,7 +9,6 @@ const zhCN: AppResource = {
   sales: {
     title: '销售工作台',
     description: '统一管理客户、商机和跟进记录。',
-    refresh: '刷新',
     stageSummary: '商机阶段',
     customers: '客户',
     opportunities: '商机',
@@ -33,7 +32,7 @@ const zhCN: AppResource = {
     saved: '已保存',
     noAccess: '你没有查看销售记录的权限。',
     loading: '加载中…',
-    loadError: '无法加载销售记录，请刷新重试。',
+    loadError: '无法加载销售记录。',
     saveError: '未能确认保存结果，请检查输入并用相同内容重试。',
     allStages: '全部阶段',
     noCustomers: '暂无客户。',
