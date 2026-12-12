@@ -53,8 +53,9 @@ notes: 按团队开发 Checklist 模板裁剪，仅覆盖本次本地环境创�
   - 证据：首页 HTTP `200`，管理员登录 HTTP `200`，会话返回 `admin@nocobase.com` / `nocobase`
 - [x] 多门户能力验证
   - 证据：`GET /main/api/portalCenter/portals` 返回 HTTP `200` 和空目录
-- [ ] 业务门户开发
-  - 说明：尚未收到具体门户需求
+- [x] 新增库存门户首页
+  - 证据：`packages/app-portal-inventory` 已生成并注册，门户已安装；管理员从“我的门户”进入 `/main/portals/inventory`，页面返回 HTTP `200`，截图见 `.run/portal-center.png`、`.run/inventory-home.png`
+  - 验证：`pnpm --filter @nocobase/app-portal-inventory check` 通过
 
 ## 外部节点
 
@@ -71,3 +72,4 @@ notes: 按团队开发 Checklist 模板裁剪，仅覆盖本次本地环境创�
 | 日期 | 阶段 | 状态 | 证据或说明 |
 |---|---|---|---|
 | 2026-12-09 | 开发环境准备 | 完成 | 项目创建、MySQL 配置、启动和登录验证通过 |
+| 2026-12-09 | 库存门户首页 | 完成 | 门户创建、注册、安装，管理员可从我的门户进入首页 |

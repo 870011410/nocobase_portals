@@ -24,6 +24,7 @@ import scheduler from '@nocobase/app-plugin-scheduler/server';
 import file from '@nocobase/app-plugin-file/server';
 import mail from '@nocobase/app-plugin-mail/server';
 import sales from '@nocobase/app-portal-sales/server';
+import inventory from '@nocobase/app-portal-inventory/server';
 
 const serverPlugins: AppServerPlugins = defineServerPlugins([
   concurrency,
@@ -48,6 +49,7 @@ const serverPlugins: AppServerPlugins = defineServerPlugins([
   clusterReadiness,
   foundation,
   sales,
+  inventory,
 ]);
 
 export default serverPlugins;

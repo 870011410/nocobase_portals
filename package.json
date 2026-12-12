@@ -228,7 +228,8 @@
     "@nocobase/app-plugin-cluster-readiness": "0.1.0-beta.3",
     "@nocobase/app-plugin-multi-portal": "0.1.0-beta.8",
     "@nocobase/db-mysql": "0.1.0-beta.8",
-    "@nocobase/app-portal-sales": "workspace:*"
+    "@nocobase/app-portal-sales": "workspace:*",
+    "@nocobase/app-portal-inventory": "workspace:*"
   },
   "imports": {
     "#components/*": "./client/components/*.js",
