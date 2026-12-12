@@ -1,5 +1,5 @@
 import type { AppClientRouteContribution } from '@nocobase/app-client/plugins';
-import { Warehouse } from 'lucide-react';
+import { Boxes, Warehouse } from 'lucide-react';
 import { definePortalRoutes } from '@nocobase/app-plugin-multi-portal/client/routes';
 import manifest from '../package.json' with { type: 'json' };
 
@@ -20,6 +20,13 @@ const routes: AppClientRouteContribution = definePortalRoutes({
       navigation: { title: 'overview', icon: Warehouse },
       breadcrumb: { title: 'overview' },
       componentLoader: () => import('./pages/overview.js'),
+    },
+    {
+      name: 'warehouses',
+      path: 'warehouses',
+      navigation: { title: 'warehouses', icon: Boxes },
+      breadcrumb: { title: 'warehouses' },
+      componentLoader: () => import('./pages/warehouses.js'),
     },
   ],
 });
