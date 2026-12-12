@@ -1,0 +1,45 @@
+{
+  "work_item": "2026-12-09-batch-management",
+  "title": "批次管理功能",
+  "received_at": "2026-12-09",
+  "status": "brainstorming",
+  "steps": [
+    {
+      "id": "00-intake",
+      "name": "需求受理",
+      "status": "done",
+      "file": "00-intake.md",
+      "completed_at": "2026-12-09"
+    },
+    {
+      "id": "01-brainstorm",
+      "name": "讨论分析",
+      "status": "in_progress",
+      "file": "01-brainstorm.md"
+    },
+    {
+      "id": "01a-requirement-analysis",
+      "name": "需求分析文档",
+      "status": "pending",
+      "file": "01a-requirement-analysis.md"
+    },
+    {
+      "id": "02-design",
+      "name": "设计确认",
+      "status": "pending",
+      "file": "02-design.md"
+    },
+    {
+      "id": "03-prd",
+      "name": "PRD 撰写",
+      "status": "pending",
+      "file": "03-prd.md"
+    },
+    {
+      "id": "04-validation",
+      "name": "PRD 校验",
+      "status": "pending",
+      "file": "04-validation.md"
+    }
+  ]
+}
