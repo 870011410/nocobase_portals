@@ -6,10 +6,12 @@ import WarehousesPage from '../../client/pages/warehouses.js';
 const state = vi.hoisted(() => ({
   can: true,
   pending: false,
+  revision: 0,
   user: 'reader',
   request: vi.fn(),
 }));
 vi.mock('@nocobase/app-plugin-authorization/client', () => ({
+  useAuthorizationRevision: () => state.revision,
   useCan: () => ({ can: state.can, isPending: state.pending }),
 }));
 vi.mock('@nocobase/app-plugin-multi-portal/client/layout', () => ({
@@ -38,7 +40,7 @@ it('hides cached rows and the open edit form while view permission is checked an
     defaultOptions: { queries: { staleTime: Infinity } },
   });
   queries.setQueryData(
-    ['portal', 'inventory', 'reader', 'warehouses', ''],
+    ['portal', 'inventory', 'reader', 'warehouses', 0, ''],
     [
       {
         id: 'warehouse',
@@ -76,14 +78,70 @@ it('hides cached rows and the open edit form while view permission is checked an
   unmount();
 });
 
+it('keeps warehouses outside the narrowed scope hidden while the same user reloads', async () => {
+  state.user = 'reader';
+  state.revision = 0;
+  const warehouseA = {
+    id: 'a',
+    code: 'A',
+    name: 'Warehouse A',
+    address: 'Address A',
+    manager: 'Manager A',
+    enabled: true,
+  };
+  const warehouseB = {
+    ...warehouseA,
+    id: 'b',
+    code: 'B',
+    name: 'Warehouse B',
+    address: 'Address B',
+    manager: 'Manager B',
+  };
+  state.request.mockResolvedValue({ data: [warehouseA, warehouseB] });
+  const queries = new QueryClient();
+  const page = () => (
+    <QueryClientProvider client={queries}>
+      <WarehousesPage />
+    </QueryClientProvider>
+  );
+  const { rerender, unmount } = render(page());
+  expect(await screen.findAllByText('Address B')).not.toHaveLength(0);
+  expect(screen.getAllByText(/Manager B/)).not.toHaveLength(0);
+  fireEvent.click(screen.getAllByRole('button', { name: 'warehouse.edit' })[1]);
+  expect(screen.getByDisplayValue('Address B')).toBeTruthy();
+
+  const response = Promise.withResolvers<{ data: (typeof warehouseA)[] }>();
+  state.request.mockClear().mockReturnValue(response.promise);
+  state.revision = 1;
+  state.can = false;
+  state.pending = true;
+  rerender(page());
+  expect(screen.queryAllByText(/Address B|Manager B/)).toHaveLength(0);
+  expect(screen.queryByDisplayValue('Address B')).toBeNull();
+
+  state.can = true;
+  state.pending = false;
+  rerender(page());
+  expect(screen.queryAllByText(/Address B|Manager B/)).toHaveLength(0);
+  expect(screen.queryByDisplayValue('Manager B')).toBeNull();
+  expect(screen.getByRole('status').textContent).toBe('warehouse.loading');
+  expect(state.request).toHaveBeenCalledTimes(1);
+
+  response.resolve({ data: [warehouseA] });
+  expect(await screen.findAllByText('Address A')).not.toHaveLength(0);
+  expect(screen.queryAllByText(/Address B|Manager B/)).toHaveLength(0);
+  unmount();
+});
+
 it('identifies whitespace-only required fields in both create and edit forms', () => {
   state.user = 'reader';
+  state.revision = 0;
   state.request.mockClear();
   const queries = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity } },
   });
   queries.setQueryData(
-    ['portal', 'inventory', 'reader', 'warehouses', ''],
+    ['portal', 'inventory', 'reader', 'warehouses', 0, ''],
     [
       {
         id: 'warehouse',

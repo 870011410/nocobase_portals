@@ -1,5 +1,8 @@
 import { ApiClientError, useSubmission } from '@nocobase/app-client';
-import { useCan } from '@nocobase/app-plugin-authorization/client';
+import {
+  useAuthorizationRevision,
+  useCan,
+} from '@nocobase/app-plugin-authorization/client';
 import { usePortalApi } from '@nocobase/app-plugin-multi-portal/client/layout';
 import { useTranslation } from '@nocobase/i18n/client';
 import { useQuery } from '@tanstack/react-query';
@@ -21,6 +24,7 @@ const resource = { type: 'composite', id: 'inventory.warehouses' };
 export default function WarehousesPage(): ReactElement {
   const { t } = useTranslation();
   const api = usePortalApi();
+  const revision = useAuthorizationRevision();
   const { can, isPending } = useCan({ resource, action: 'view' });
   if (!can)
     return (
@@ -29,11 +33,14 @@ export default function WarehousesPage(): ReactElement {
       </p>
     );
   return (
-    <WarehouseList key={JSON.stringify(api.portalQueryKey('warehouses'))} />
+    <WarehouseList
+      key={JSON.stringify(api.portalQueryKey('warehouses', revision))}
+      revision={revision}
+    />
   );
 }
 
-function WarehouseList(): ReactElement {
+function WarehouseList({ revision }: { revision: number }): ReactElement {
   const { t } = useTranslation();
   const api = usePortalApi();
   const canCreate = useCan({ resource, action: 'create' }).can;
@@ -44,7 +51,8 @@ function WarehouseList(): ReactElement {
   const [error, setError] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const list = useQuery({
-    queryKey: api.portalQueryKey('warehouses', search),
+    queryKey: api.portalQueryKey('warehouses', revision, search),
+    placeholderData: undefined,
     queryFn: async ({ signal }) =>
       (
         await api.request<{ data: Warehouse[] }>({
