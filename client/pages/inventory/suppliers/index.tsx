@@ -43,7 +43,10 @@ export default function SuppliersPage(): ReactElement {
         title={t('inventory.title')}
         actions={
           canCreate && (
-            <Button render={<Link to='/portals/inventory/suppliers/new' />}>
+            <Button
+              nativeButton={false}
+              render={<Link to='/portals/inventory/suppliers/new' />}
+            >
               <PlusIcon data-icon='inline-start' />
               {t('inventory.add')}
             </Button>
@@ -103,6 +106,7 @@ export default function SuppliersPage(): ReactElement {
                       </p>
                     </div>
                     <Button
+                      nativeButton={false}
                       variant='outline'
                       render={
                         <Link

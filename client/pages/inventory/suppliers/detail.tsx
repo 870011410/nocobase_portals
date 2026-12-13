@@ -73,10 +73,12 @@ export default function SupplierDetail(): ReactElement {
         if (id) {
           setEditing(false);
           await supplier.refetch();
-        } else
+        } else {
+          setEditing(false);
           void navigate(`/portals/inventory/suppliers/${result.data.id}`, {
             replace: true,
           });
+        }
       }
     } catch (failure) {
       setError(

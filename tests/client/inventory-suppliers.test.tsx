@@ -1,48 +1,42 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ApiClientError } from '@nocobase/app-client';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { apiClientToken } from '@nocobase/app-client';
+import {
+  AuthenticationProvider,
+  authenticationClientToken,
+} from '@nocobase/app-plugin-authentication/client';
+import {
+  AuthorizationClient,
+  authorizationClientToken,
+} from '@nocobase/app-plugin-authorization/client';
+import {
+  answerApi,
+  renderWithApp,
+  type ApiCall,
+} from '@nocobase/app-testing/client';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { Route, Routes } from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
 import SuppliersPage from '../../client/pages/inventory/suppliers/index.js';
 import SupplierDetail from '../../client/pages/inventory/suppliers/detail.js';
+import enUS from '../../client/locales/en-US.js';
+import metadata from '../../package.json' with { type: 'json' };
 
-const state = vi.hoisted(() => ({
-  actions: ['view', 'create', 'edit'],
-  request: vi.fn(),
-}));
-vi.mock('@nocobase/app-plugin-authentication/client', () => ({
-  useAuthentication: () => ({ session: { user: { id: 'user' } } }),
-}));
-vi.mock('@nocobase/app-plugin-authorization/client', () => ({
-  useCan: ({ action }: { action: string }) => ({
-    can: state.actions.includes(action),
-  }),
-}));
-vi.mock('@nocobase/app-plugin-multi-portal/client/layout', () => ({
-  usePortalApi: () => ({ request: state.request }),
-}));
-vi.mock('@nocobase/i18n/client', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
-}));
-vi.mock('@nocobase/app-client', async (importOriginal) => {
-  const original =
-    await importOriginal<typeof import('@nocobase/app-client')>();
-  return {
-    ...original,
-    useSubmission: () => ({
-      submitting: false,
-      run: (
-        form: unknown,
-        submit: (
-          key: string,
-          signal: AbortSignal,
-          snapshot: unknown,
-        ) => unknown,
-      ) => submit('test-key', new AbortController().signal, form),
-    }),
-  };
+// Supply the portal descriptor while retaining its real API client and hooks.
+vi.mock('@nocobase/app-plugin-multi-portal/client/layout', async (original) => {
+  const actual =
+    await original<
+      typeof import('@nocobase/app-plugin-multi-portal/client/layout')
+    >();
+  const manifest = (
+    await import('../../packages/app-portal-inventory/package.json')
+  ).default;
+  return { ...actual, usePortalApi: () => actual.usePortalApi(manifest) };
 });
 
+const state = {
+  actions: ['view', 'create', 'edit'],
+  duplicate: false,
+  request: vi.fn(),
+};
 const supplier = {
   id: 'a',
   name: 'Alpha',
@@ -52,84 +46,113 @@ const supplier = {
   status: 'active',
 };
 
-function show(path: string) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route
-            path='/portals/inventory/suppliers'
-            element={<SuppliersPage />}
-          />
-          <Route
-            path='/portals/inventory/suppliers/new'
-            element={<SupplierDetail />}
-          />
-          <Route
-            path='/portals/inventory/suppliers/:id'
-            element={<SupplierDetail />}
-          />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
+async function show(path: string) {
+  return renderWithApp(
+    <AuthenticationProvider>
+      <Routes>
+        <Route
+          path='/portals/inventory/suppliers'
+          element={<SuppliersPage />}
+        />
+        <Route
+          path='/portals/inventory/suppliers/new'
+          element={<SupplierDetail />}
+        />
+        <Route
+          path='/portals/inventory/suppliers/:id'
+          element={<SupplierDetail />}
+        />
+      </Routes>
+    </AuthenticationProvider>,
+    {
+      route: path,
+      namespace: metadata.name,
+      namespaces: { [metadata.name]: enUS },
+      fetch: answerApi(state.request),
+      services: (app) => {
+        app.container.instance(authenticationClientToken, {
+          getSession: async () => ({ data: null }),
+        });
+        app.container.singleton(
+          authorizationClientToken,
+          (resolver) =>
+            new AuthorizationClient(resolver.resolve(apiClientToken)),
+        );
+      },
+    },
   );
 }
 
 beforeEach(() => {
   state.actions = ['view', 'create', 'edit'];
+  state.duplicate = false;
   state.request.mockReset();
-  state.request.mockImplementation(
-    ({ path, method }: { path: string; method?: string }) =>
-      Promise.resolve(
-        method === 'POST'
-          ? { data: supplier }
-          : path === 'suppliers'
-            ? { data: [supplier], meta: { total: 1, page: 1, pageSize: 20 } }
-            : { data: supplier },
-      ),
-  );
+  state.request.mockImplementation(({ path, method }: ApiCall) => {
+    if (path === 'authorization/permissions')
+      return {
+        data: {
+          unrestricted: false,
+          permissions: [
+            {
+              resource: { type: 'composite', id: 'inventory.portal' },
+              actions: state.actions,
+            },
+          ],
+        },
+      };
+    if (method === 'POST' && state.duplicate)
+      return Response.json(
+        {
+          error: {
+            status: 'ALREADY_EXISTS',
+            reason: 'INVENTORY_SUPPLIER_CODE_EXISTS',
+            message: 'Duplicate code',
+          },
+        },
+        { status: 409 },
+      );
+    return method === 'POST' || path !== 'portals/inventory/suppliers'
+      ? { data: supplier }
+      : { data: [supplier], meta: { total: 1, page: 1, pageSize: 20 } };
+  });
 });
 
 it('shows a duplicate code error on the code field', async () => {
-  state.request.mockRejectedValue(
-    new ApiClientError('Duplicate', {
-      status: 409,
-      reason: 'INVENTORY_SUPPLIER_CODE_EXISTS',
-    }),
-  );
-  show('/portals/inventory/suppliers/new');
-  fireEvent.change(screen.getByLabelText('inventory.name'), {
+  state.duplicate = true;
+  await show('/portals/inventory/suppliers/new');
+  fireEvent.change(await screen.findByLabelText('Supplier name'), {
     target: { value: 'Alpha' },
   });
-  fireEvent.change(screen.getByLabelText('inventory.code'), {
+  fireEvent.change(screen.getByLabelText('Supplier code'), {
     target: { value: 'ABC' },
   });
-  fireEvent.click(screen.getByText('inventory.save'));
+  fireEvent.click(screen.getByText('Save'));
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'inventory.codeExists',
+    'This supplier code is already in use.',
   );
-  expect(screen.getByLabelText(/inventory.code/)).toHaveAttribute(
+  expect(screen.getByLabelText(/Supplier code/)).toHaveAttribute(
     'aria-invalid',
     'true',
   );
 });
 
 it('loads suppliers and sends search and status filters', async () => {
-  show('/portals/inventory/suppliers');
+  await show('/portals/inventory/suppliers');
   expect(await screen.findByText('Alpha')).toBeTruthy();
-  fireEvent.change(screen.getByLabelText('inventory.search'), {
+  expect(screen.getByText('View').closest('a')).toHaveAttribute(
+    'href',
+    '/portals/inventory/suppliers/a',
+  );
+  fireEvent.change(screen.getByLabelText('Search by name or code'), {
     target: { value: 'ABC' },
   });
-  fireEvent.change(screen.getByLabelText('inventory.status'), {
+  fireEvent.change(screen.getByLabelText('Status'), {
     target: { value: 'inactive' },
   });
   await waitFor(() =>
     expect(state.request).toHaveBeenCalledWith(
       expect.objectContaining({
-        path: 'suppliers',
+        path: 'portals/inventory/suppliers',
         query: expect.objectContaining({ q: 'ABC', status: 'inactive' }),
       }),
     ),
@@ -138,20 +161,20 @@ it('loads suppliers and sends search and status filters', async () => {
 
 it('shows a read-only detail when edit is not granted', async () => {
   state.actions = ['view'];
-  show('/portals/inventory/suppliers/a');
+  await show('/portals/inventory/suppliers/a');
   expect(await screen.findByDisplayValue('ABC')).toBeDisabled();
-  expect(screen.queryByText('inventory.edit')).toBeNull();
+  expect(screen.queryByText('Edit')).toBeNull();
 });
 
 it('creates a supplier and submits edited details', async () => {
-  show('/portals/inventory/suppliers/new');
-  fireEvent.change(screen.getByLabelText('inventory.name'), {
+  await show('/portals/inventory/suppliers/new');
+  fireEvent.change(await screen.findByLabelText('Supplier name'), {
     target: { value: 'Alpha' },
   });
-  fireEvent.change(screen.getByLabelText('inventory.code'), {
+  fireEvent.change(screen.getByLabelText('Supplier code'), {
     target: { value: 'ABC' },
   });
-  fireEvent.click(screen.getByText('inventory.save'));
+  fireEvent.click(screen.getByText('Save'));
   await waitFor(() =>
     expect(state.request).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -160,16 +183,18 @@ it('creates a supplier and submits edited details', async () => {
       }),
     ),
   );
+  expect(await screen.findByText('Edit')).toBeTruthy();
+  expect(await screen.findByDisplayValue('ABC')).toBeDisabled();
 });
 
 it('edits an existing supplier', async () => {
-  show('/portals/inventory/suppliers/a');
-  fireEvent.click(await screen.findByText('inventory.edit'));
+  await show('/portals/inventory/suppliers/a');
+  fireEvent.click(await screen.findByText('Edit'));
   await screen.findByDisplayValue('ABC');
-  fireEvent.change(screen.getByLabelText('inventory.name'), {
+  fireEvent.change(await screen.findByLabelText('Supplier name'), {
     target: { value: 'Updated' },
   });
-  fireEvent.click(screen.getByText('inventory.save'));
+  fireEvent.click(screen.getByText('Save'));
   await waitFor(() =>
     expect(state.request).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -182,7 +207,7 @@ it('edits an existing supplier', async () => {
 
 it('hides the create control without create permission', async () => {
   state.actions = ['view'];
-  show('/portals/inventory/suppliers');
+  await show('/portals/inventory/suppliers');
   expect(await screen.findByText('Alpha')).toBeTruthy();
-  expect(screen.queryByText('inventory.add')).toBeNull();
+  expect(screen.queryByText('Add supplier')).toBeNull();
 });
