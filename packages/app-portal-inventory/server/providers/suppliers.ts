@@ -29,7 +29,10 @@ export async function supplierAccess(
   };
 }
 
-export async function requireSupplier(repository: ScopedRepository, id: string): Promise<void> {
+export async function requireSupplier(
+  repository: ScopedRepository,
+  id: string,
+): Promise<void> {
   const record = await repository.findOne({ filter: { id } });
   if (!record) {
     throw new ApiError({
@@ -50,8 +53,8 @@ export default class InventorySuppliersProvider extends ServiceProvider<AppPlugi
       authz.database.collections.add({ name, title });
     }
     authz.compositeResources.define(inventoryPortalResource);
-    this.app.container.resolve(portalCenterServiceToken).placeActions(manifest, [
-      { type: 'composite', id: 'inventory.portal' },
-    ]);
+    this.app.container
+      .resolve(portalCenterServiceToken)
+      .placeActions(manifest, [{ type: 'composite', id: 'inventory.portal' }]);
   }
 }

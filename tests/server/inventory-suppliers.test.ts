@@ -30,7 +30,9 @@ const write = (input: unknown, method = 'POST'): RequestInit => ({
 test('enforces supplier scopes, normalizes codes and searches suppliers', async ({
   testApp,
 }) => {
-  await testApp.application.container.resolve(portalCenterServiceToken).ensureInstalled('@nocobase/app-portal-inventory');
+  await testApp.application.container
+    .resolve(portalCenterServiceToken)
+    .ensureInstalled('@nocobase/app-portal-inventory');
   const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
   const access = portalAccess('@nocobase/app-portal-inventory');
   const role = {
@@ -43,7 +45,10 @@ test('enforces supplier scopes, normalizes codes and searches suppliers', async 
         .grant({ view: { suppliers: 'allRecords' } }),
     ],
   };
-  const roleResponse = await admin.fetch('/authorization/permissionSets', write(role));
+  const roleResponse = await admin.fetch(
+    '/authorization/permissionSets',
+    write(role),
+  );
   expect(roleResponse.status, await roleResponse.text()).toBe(201);
   const account = {
     name: 'Supplier reader',
@@ -64,15 +69,25 @@ test('enforces supplier scopes, normalizes codes and searches suppliers', async 
     phone: '555',
     status: 'active',
   };
+  expect((await testApp.request('/portals/inventory/suppliers')).status).toBe(
+    401,
+  );
   expect(
     (await reader.fetch('/portals/inventory/suppliers', write(input))).status,
   ).toBe(403);
+  const createRequest = write(input);
   const created = await admin.fetch(
     '/portals/inventory/suppliers',
-    write(input),
+    createRequest,
   );
   expect(created.status).toBe(201);
   const { data } = await created.json();
+  const replay = await admin.fetch(
+    '/portals/inventory/suppliers',
+    createRequest,
+  );
+  expect(replay.headers.get('Idempotency-Replayed')).toBe('true');
+  expect(await replay.json()).toEqual({ data });
   expect(
     (
       await admin.fetch(

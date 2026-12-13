@@ -1,4 +1,7 @@
-import type { AppClientRouteContribution, AppClientRouteComponentLoader } from '@nocobase/app-client/plugins';
+import type {
+  AppClientRouteContribution,
+  AppClientRouteComponentLoader,
+} from '@nocobase/app-client/plugins';
 import { Warehouse } from 'lucide-react';
 import { definePortalRoutes } from '@nocobase/app-plugin-multi-portal/client/routes';
 import manifest from '../package.json' with { type: 'json' };
@@ -10,40 +13,43 @@ import manifest from '../package.json' with { type: 'json' };
  * `authz: 'skip'` opens a page to everyone who can enter the portal. Renaming `name` or `group` drops the grants
  * roles already hold.
  */
-export default function routes(suppliers: AppClientRouteComponentLoader, detail: AppClientRouteComponentLoader): AppClientRouteContribution {
-return definePortalRoutes({
-  manifest,
-  layout: () => import('./layout.js'),
-  routes: [
-    {
-      name: 'overview',
-      path: '',
-      navigation: { title: 'overview', icon: Warehouse },
-      breadcrumb: { title: 'overview' },
-      componentLoader: () => import('./pages/overview.js'),
-    },
-    {
-      name: 'suppliers',
-      path: 'suppliers',
-      group: 'suppliers',
-      navigation: { title: 'suppliers', icon: Warehouse },
-      breadcrumb: { title: 'suppliers' },
-      componentLoader: suppliers,
-    },
-    {
-      name: 'supplier-new',
-      path: 'suppliers/new',
-      group: 'suppliers',
-      breadcrumb: { title: 'addSupplier' },
-      componentLoader: detail,
-    },
-    {
-      name: 'supplier-detail',
-      path: 'suppliers/:id',
-      group: 'suppliers',
-      breadcrumb: { title: 'supplierDetails' },
-      componentLoader: detail,
-    },
-  ],
-});
+export default function routes(
+  suppliers: AppClientRouteComponentLoader,
+  detail: AppClientRouteComponentLoader,
+): AppClientRouteContribution {
+  return definePortalRoutes({
+    manifest,
+    layout: () => import('./layout.js'),
+    routes: [
+      {
+        name: 'overview',
+        path: '',
+        navigation: { title: 'overview', icon: Warehouse },
+        breadcrumb: { title: 'overview' },
+        componentLoader: () => import('./pages/overview.js'),
+      },
+      {
+        name: 'suppliers',
+        path: 'suppliers',
+        group: 'suppliers',
+        navigation: { title: 'suppliers', icon: Warehouse },
+        breadcrumb: { title: 'suppliers' },
+        componentLoader: suppliers,
+      },
+      {
+        name: 'supplier-new',
+        path: 'suppliers/new',
+        group: 'suppliers',
+        breadcrumb: { title: 'addSupplier' },
+        componentLoader: detail,
+      },
+      {
+        name: 'supplier-detail',
+        path: 'suppliers/:id',
+        group: 'suppliers',
+        breadcrumb: { title: 'supplierDetails' },
+        componentLoader: detail,
+      },
+    ],
+  });
 }

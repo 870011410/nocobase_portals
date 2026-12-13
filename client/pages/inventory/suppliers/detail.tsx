@@ -3,7 +3,7 @@ import { useAuthentication } from '@nocobase/app-plugin-authentication/client';
 import { useCan } from '@nocobase/app-plugin-authorization/client';
 import { usePortalApi } from '@nocobase/app-plugin-multi-portal/client/layout';
 import { useTranslation } from '@nocobase/i18n/client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactElement } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { PageContainer } from '#components/page-container';
@@ -29,6 +29,7 @@ export default function SupplierDetail(): ReactElement {
   const { session } = useAuthentication();
   const { id } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const canView = useCan({ resource: supplierResource, action: 'view' }).can;
   const canCreate = useCan({
     resource: supplierResource,
@@ -66,10 +67,14 @@ export default function SupplierDetail(): ReactElement {
         }),
       );
       if (result) {
+        await queryClient.invalidateQueries({
+          queryKey: ['inventorySuppliers'],
+        });
         if (id) {
           setEditing(false);
           await supplier.refetch();
-        } else void navigate(`../${result.data.id}`, { replace: true });
+        } else
+          void navigate(`../suppliers/${result.data.id}`, { replace: true });
       }
     } catch (failure) {
       setError(
@@ -162,7 +167,19 @@ export default function SupplierDetail(): ReactElement {
               <Button
                 type='button'
                 variant='outline'
-                onClick={() => (id ? setEditing(false) : void navigate('..'))}
+                onClick={() => {
+                  if (!id) {
+                    void navigate('../suppliers');
+                    return;
+                  }
+                  if (supplier.data) {
+                    const { name, code, contact, phone, status } =
+                      supplier.data.data;
+                    setForm({ name, code, contact, phone, status });
+                  }
+                  setError('');
+                  setEditing(false);
+                }}
               >
                 {t('inventory.cancel')}
               </Button>

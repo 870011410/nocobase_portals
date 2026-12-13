@@ -74,8 +74,12 @@ const suppliers = {
   },
 };
 const locales: LocaleLoaders = {
-  'en-US': async () => ({ default: { overview: overview['en-US'], ...suppliers['en-US'] } }),
-  'zh-CN': async () => ({ default: { overview: overview['zh-CN'], ...suppliers['zh-CN'] } }),
+  'en-US': async () => ({
+    default: { overview: overview['en-US'], ...suppliers['en-US'] },
+  }),
+  'zh-CN': async () => ({
+    default: { overview: overview['zh-CN'], ...suppliers['zh-CN'] },
+  }),
   'zh-TW': async () => ({ default: { overview: overview['zh-TW'] } }),
   'ja-JP': async () => ({ default: { overview: overview['ja-JP'] } }),
   'de-DE': async () => ({ default: { overview: overview['de-DE'] } }),
