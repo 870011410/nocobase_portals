@@ -62,7 +62,10 @@ const clientPlugins: AppClientPlugins = defineClientPlugins([
   multiPortal(),
   foundation(),
   sales({ overview: () => import('./pages/sales/index.js') }),
-  inventory(),
+  inventory({
+    suppliers: () => import('./pages/inventory/suppliers/index.js'),
+    detail: () => import('./pages/inventory/suppliers/detail.js'),
+  }),
 ]);
 
 export default clientPlugins;

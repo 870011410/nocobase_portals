@@ -21,6 +21,7 @@ import {
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import manifest from '../package.json' with { type: 'json' };
+import { createSupplierRouter } from './supplier-routes.js';
 import { warehouseAccess } from '../shared/warehouse-access.js';
 import {
   authorizeWarehouses,
@@ -73,6 +74,7 @@ const routes: AppApiRouteContribution<AppPluginApplication> =
   definePortalApiRoutes({
     manifest,
     createRouter(app) {
+      const supplierRouter = createSupplierRouter(app);
       const connection = app.container
         .resolve(databaseManagerToken)
         .connection();
@@ -143,6 +145,7 @@ const routes: AppApiRouteContribution<AppPluginApplication> =
       }
 
       return new Hono<PortalApiEnv>()
+        .route('/', supplierRouter)
         .get(
           '/warehouses',
           describe('inventoryListWarehouses', 'List warehouses', 'view'),

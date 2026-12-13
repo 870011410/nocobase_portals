@@ -456,12 +456,18 @@ importers:
       '@nocobase/app-client':
         specifier: 4.0.0-beta.17
         version: 4.0.0-beta.17(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.24)(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      '@nocobase/app-plugin-authorization':
+        specifier: 1.0.0-beta.44
+        version: 1.0.0-beta.44(9b4501fb54995200a2993945d248ac96)
       '@nocobase/app-plugin-multi-portal':
         specifier: 0.1.0-beta.8
         version: 0.1.0-beta.8(6be85800ced24fd593e6094ea334e420)
       '@nocobase/app-server':
         specifier: 5.0.0-beta.16
         version: 5.0.0-beta.16(f009f02199e67d82e29ef10713f9032a)
+      '@nocobase/authorization':
+        specifier: 1.0.0-beta.19
+        version: 1.0.0-beta.19(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1)))
       '@nocobase/db':
         specifier: 1.0.0-beta.32
         version: 1.0.0-beta.32(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1))
@@ -484,9 +490,6 @@ importers:
       '@nocobase/app-plugin-authentication':
         specifier: 2.0.0-beta.29
         version: 2.0.0-beta.29(89425c1bfdec07f248c02fc1fd7c03a3)
-      '@nocobase/app-plugin-authorization':
-        specifier: 1.0.0-beta.44
-        version: 1.0.0-beta.44(9b4501fb54995200a2993945d248ac96)
       '@nocobase/app-testing':
         specifier: 0.1.0-beta.11
         version: 0.1.0-beta.11(c90fc9d27e94bace715f365d569e99ed)
