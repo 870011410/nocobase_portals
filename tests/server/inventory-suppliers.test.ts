@@ -7,6 +7,8 @@ import {
 import { portalAccess } from '@nocobase/app-plugin-multi-portal/client/routes';
 import { portalCenterServiceToken } from '@nocobase/app-plugin-multi-portal/server';
 import { expect } from 'vitest';
+import { selection } from '@nocobase/authorization/core';
+import { buildFilter } from '@nocobase/repository-input';
 import { createStandaloneServer } from '../../server/standalone.js';
 import { inventoryPortalResource } from '../../packages/app-portal-inventory/server/supplier-resources.js';
 
@@ -16,6 +18,87 @@ const test = createAppTest({
     app: { publicOrigin: 'http://localhost' },
     auth: { secret: 'test-auth-secret-at-least-32-characters' },
   },
+});
+
+test('restricts supplier reads and edits to the granted records', async ({
+  testApp,
+}) => {
+  await testApp.application.container
+    .resolve(portalCenterServiceToken)
+    .ensureInstalled('@nocobase/app-portal-inventory');
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const input = {
+    name: 'Allowed',
+    code: 'ALLOW',
+    contact: '',
+    phone: '',
+    status: 'active',
+  };
+  const allowedResponse = await admin.fetch(
+    '/portals/inventory/suppliers',
+    write(input),
+  );
+  expect(allowedResponse.status).toBe(201);
+  const allowed = (await allowedResponse.json()).data;
+  const hiddenResponse = await admin.fetch(
+    '/portals/inventory/suppliers',
+    write({ ...input, name: 'Hidden', code: 'HIDDEN' }),
+  );
+  expect(hiddenResponse.status).toBe(201);
+  const hidden = (await hiddenResponse.json()).data;
+  const scope = selection.recordAccess('customFilter', {
+    filter: buildFilter((f) => f.string('id').eq(allowed.id)).root,
+  });
+  const access = portalAccess('@nocobase/app-portal-inventory');
+  const role = {
+    key: 'supplier-scoped',
+    title: 'Scoped supplier editor',
+    grants: [
+      { resource: access.resource, actions: [{ action: access.action }] },
+      inventoryPortalResource
+        .reference()
+        .grant({ view: { suppliers: scope }, edit: { suppliers: scope } }),
+    ],
+  };
+  expect(
+    (await admin.fetch('/authorization/permissionSets', write(role))).status,
+  ).toBe(201);
+  const account = {
+    name: 'Scoped user',
+    username: 'scopeduser',
+    email: 'scoped@example.test',
+    password: 'Scoped-Demo-42!',
+    roleScopes: { app: [role.key] },
+  };
+  expect((await admin.fetch('/users', write(account))).status).toBe(201);
+  const user = await signIn(testApp, {
+    username: account.username,
+    password: account.password,
+  });
+  const list = await user.fetch('/portals/inventory/suppliers');
+  expect(list.status).toBe(200);
+  expect(
+    (await list.json()).data.map((supplier: { id: string }) => supplier.id),
+  ).toEqual([allowed.id]);
+  expect(
+    (await user.fetch(`/portals/inventory/suppliers/${hidden.id}`)).status,
+  ).toBe(404);
+  expect(
+    (
+      await user.fetch(
+        `/portals/inventory/suppliers/${hidden.id}`,
+        write({ ...input, name: 'Changed' }, 'PATCH'),
+      )
+    ).status,
+  ).toBe(404);
+  expect(
+    (
+      await user.fetch(
+        `/portals/inventory/suppliers/${allowed.id}`,
+        write({ ...input, name: 'Changed' }, 'PATCH'),
+      )
+    ).status,
+  ).toBe(200);
 });
 const write = (input: unknown, method = 'POST'): RequestInit => ({
   method,
