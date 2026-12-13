@@ -1,118 +1,135 @@
 import { randomUUID } from 'node:crypto';
 import {
-  definePortalApiRoutes,
-  type PortalApiEnv,
-} from '@nocobase/app-plugin-multi-portal/server/http';
-import manifest from '../package.json' with { type: 'json' };
-import {
-  databaseManagerToken,
-  isUniqueConstraintViolation,
-  type FilterBuilder,
-} from '@nocobase/db';
-import {
   ApiError,
-  type AppApiRouteContribution,
+  apiErrorResponses,
   apiValidator,
   dataResponse,
   describeRoute,
   executeIdempotentMutation,
-  listResponse,
   repositoryIdempotencyToken,
+  type AppApiRouteContribution,
 } from '@nocobase/app-server/router';
 import type { AppPluginApplication } from '@nocobase/app-server/plugins';
+import {
+  definePortalApiRoutes,
+  type PortalApiEnv,
+} from '@nocobase/app-plugin-multi-portal/server/http';
+import {
+  databaseManagerToken,
+  isUniqueConstraintViolation,
+} from '@nocobase/db';
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
-import { requireSupplier, supplierAccess } from './providers/suppliers.js';
-type Env = PortalApiEnv;
-const supplierIdParam = z.object({ id: z.uuid() });
-const supplierListQuery = z.object({
-  q: z.string().trim().max(100).optional().default(''),
-  status: z.enum(['active', 'inactive']).optional(),
-  page: z.coerce.number().int().min(1).max(100_000).optional().default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).optional().default(20),
-});
-const supplierInput = z.strictObject({
-  name: z.string().trim().min(1).max(255),
-  code: z
-    .string()
-    .trim()
-    .min(1)
-    .transform((code) => code.toUpperCase())
-    .pipe(z.string().max(64)),
-  contact: z.string().trim().max(100),
-  phone: z.string().trim().max(100),
-  status: z.enum(['active', 'inactive']),
-});
-const idParam = apiValidator('param', supplierIdParam);
+import manifest from '../package.json' with { type: 'json' };
+import { createSupplierRouter } from './supplier-routes.js';
+import { warehouseAccess } from '../shared/warehouse-access.js';
+import {
+  authorizeWarehouses,
+  requireWarehouse,
+} from './providers/warehouses.js';
+import {
+  warehouseFields,
+  warehouseView,
+  type WarehouseFields,
+} from './warehouse-schemas.js';
+
+const idParam = apiValidator('param', z.object({ id: z.uuid() }));
+const listQuery = apiValidator(
+  'query',
+  z.object({ search: z.string().trim().default('') }),
+);
 const keyHeader = apiValidator(
   'header',
-  z.object({ 'idempotency-key': z.string().min(1).max(255) }),
+  z.object({ 'idempotency-key': z.string() }),
 );
+const editInput = z.union([
+  warehouseFields,
+  z.strictObject({ enabled: z.boolean() }),
+]);
+const saved = z.object({ id: z.uuid() });
 
 function describe(
   operationId: string,
   summary: string,
-  action: string,
-  response: ReturnType<typeof dataResponse>,
+  action: 'view' | 'create' | 'edit',
   status: 200 | 201 = 200,
 ) {
+  const permission = warehouseAccess.id + '.' + action;
   return describeRoute({
     operationId,
     summary,
-    description: `Requires the inventory.portal.${action} business action.`,
     tags: ['Inventory'],
-    'x-cli': { action: `inventory.portal.${action}` },
-    responses: { [status]: response },
+    description: 'Requires the ' + permission + ' business action.',
+    'x-cli': { action: permission },
+    responses: {
+      ...apiErrorResponses,
+      [status]: dataResponse(
+        action === 'view' ? z.array(warehouseView) : saved,
+      ),
+    },
   });
 }
 
 const routes: AppApiRouteContribution<AppPluginApplication> =
   definePortalApiRoutes({
     manifest,
-    createRouter: (app) => {
+    createRouter(app) {
+      const supplierRouter = createSupplierRouter(app);
       const connection = app.container
         .resolve(databaseManagerToken)
         .connection();
       const idempotency = app.container.resolve(repositoryIdempotencyToken);
-      const router = new Hono<Env>();
 
-      async function mutate(
-        c: Context<Env>,
+      async function save(
+        c: Context<PortalApiEnv>,
         key: string,
-        operation: string,
-        input: unknown,
-        action: 'create' | 'edit',
-        execute: (
-          transaction: typeof connection,
-          access: Awaited<ReturnType<typeof supplierAccess>>,
-        ) => Promise<string>,
+        input: WarehouseFields | { enabled: boolean },
+        id?: string,
       ) {
-        const access = await supplierAccess(c.get('authz'), action);
+        const repository = await authorizeWarehouses(
+          c.var.authz,
+          id ? 'edit' : 'create',
+        );
         const principal = await idempotency.principal(c);
-        if (!principal) {
+        if (!principal)
           throw new ApiError({
             status: 'PERMISSION_DENIED',
-            reason: 'INVENTORY_SESSION_REQUIRED',
             domain: 'portalCenter',
+            reason: 'INVENTORY_SESSION_REQUIRED',
             message: 'A signed-in user is required.',
           });
-        }
         try {
-          const result = await executeIdempotentMutation<{ id: string }>({
+          const result = await executeIdempotentMutation({
             connection,
             principal,
-            operation,
-            input,
             key,
+            input,
+            operation: id
+              ? 'inventory/warehouses/' + id + '/edit'
+              : 'inventory/warehouses/create',
             authorize: async () => {
-              access(connection);
+              if (id) await requireWarehouse(repository(connection), id);
             },
-            authorizeReplay: async ({ id }) => {
-              await requireSupplier(access(connection), id);
+            authorizeReplay: async (data: unknown) => {
+              await requireWarehouse(
+                repository(connection),
+                (data as { id: string }).id,
+              );
             },
-            execute: async (transaction) => ({
-              id: await execute(transaction, access),
-            }),
+            execute: async (tx) => {
+              const records = repository(tx);
+              if (id) {
+                const record = await records.updateOne({
+                  filter: { id },
+                  values: input as never,
+                });
+                if (!record) await requireWarehouse(records, id);
+                return { id };
+              }
+              const newId = randomUUID();
+              await records.createOne({ values: { id: newId, ...input } });
+              return { id: newId };
+            },
           });
           if (result.replayed) c.header('Idempotency-Replayed', 'true');
           return result.data;
@@ -120,144 +137,72 @@ const routes: AppApiRouteContribution<AppPluginApplication> =
           if (!isUniqueConstraintViolation(error)) throw error;
           throw new ApiError({
             status: 'ALREADY_EXISTS',
-            reason: 'INVENTORY_SUPPLIER_CODE_EXISTS',
             domain: 'portalCenter',
-            message: 'A supplier with this code already exists.',
+            reason: 'INVENTORY_WAREHOUSE_CODE_EXISTS',
+            message: 'A warehouse with this code already exists.',
           });
         }
       }
 
-      router.get(
-        '/suppliers',
-        describe(
-          'inventoryListSuppliers',
-          'List suppliers',
-          'view',
-          listResponse(z.unknown()),
-        ),
-        apiValidator('query', supplierListQuery),
-        async (c) => {
-          const access = await supplierAccess(c.get('authz'), 'view');
-          const query = c.req.valid('query');
-          const repository = access(connection);
-          const filter = (builder: FilterBuilder) =>
-            builder.and([
-              ...(query.q
-                ? [
-                    builder.or([
-                      builder.string('name').includes(query.q, {
-                        mode: 'insensitive',
-                      }),
-                      builder.string('code').includes(query.q, {
-                        mode: 'insensitive',
-                      }),
-                    ]),
-                  ]
-                : []),
-              ...(query.status
-                ? [builder.string('status').eq(query.status)]
-                : []),
-            ]);
-          const [data, total] = await Promise.all([
-            repository.findMany({
-              filter,
-              sort: (sort) => [
-                sort.field('name').asc(),
-                sort.field('id').asc(),
-              ],
-              limit: query.pageSize,
-              offset: (query.page - 1) * query.pageSize,
-            }),
-            repository.count({ filter }),
-          ]);
-          return c.json({
-            data,
-            meta: { total, page: query.page, pageSize: query.pageSize },
-          });
-        },
-      );
-
-      router.get(
-        '/suppliers/:id',
-        describe(
-          'inventoryGetSupplier',
-          'Read supplier details',
-          'view',
-          dataResponse(z.unknown()),
-        ),
-        idParam,
-        async (c) => {
-          const access = await supplierAccess(c.get('authz'), 'view');
-          const id = c.req.valid('param').id;
-          const record = await access(connection).findOne({ filter: { id } });
-          if (!record) {
-            await requireSupplier(access(connection), id);
-          }
-          return c.json({ data: record });
-        },
-      );
-
-      router.post(
-        '/suppliers',
-        describe(
-          'inventoryCreateSupplier',
-          'Create supplier',
-          'create',
-          dataResponse(z.unknown()),
-          201,
-        ),
-        keyHeader,
-        apiValidator('json', supplierInput),
-        async (c) => {
-          const input = c.req.valid('json');
-          const data = await mutate(
-            c,
-            c.req.valid('header')['idempotency-key'],
-            'inventory/suppliers/create',
-            input,
+      return new Hono<PortalApiEnv>()
+        .route('/', supplierRouter)
+        .get(
+          '/warehouses',
+          describe('inventoryListWarehouses', 'List warehouses', 'view'),
+          listQuery,
+          async (c) => {
+            const repository = await authorizeWarehouses(c.var.authz, 'view');
+            const { search } = c.req.valid('query');
+            const records = await repository(connection).findMany({
+              filter: search
+                ? (f) =>
+                    f.or([
+                      f.string('code').includes(search),
+                      f.string('name').includes(search),
+                    ])
+                : undefined,
+            });
+            return c.json({ data: records });
+          },
+        )
+        .post(
+          '/warehouses',
+          describe(
+            'inventoryCreateWarehouse',
+            'Create warehouse',
             'create',
-            async (transaction, access) => {
-              const id = randomUUID();
-              await access(transaction).createOne({ values: { id, ...input } });
-              return id;
-            },
-          );
-          return c.json({ data }, 201);
-        },
-      );
-
-      router.patch(
-        '/suppliers/:id',
-        describe(
-          'inventoryUpdateSupplier',
-          'Update supplier',
-          'edit',
-          dataResponse(z.unknown()),
-        ),
-        idParam,
-        keyHeader,
-        apiValidator('json', supplierInput),
-        async (c) => {
-          const id = c.req.valid('param').id;
-          const input = c.req.valid('json');
-          const data = await mutate(
-            c,
-            c.req.valid('header')['idempotency-key'],
-            `inventory/suppliers/${id}/edit`,
-            input,
-            'edit',
-            async (transaction, access) => {
-              const repository = access(transaction);
-              await requireSupplier(repository, id);
-              await repository.updateOne({ filter: { id }, values: input });
-              return id;
-            },
-          );
-          return c.json({ data });
-        },
-      );
-
-      return router;
+            201,
+          ),
+          keyHeader,
+          apiValidator('json', warehouseFields),
+          async (c) =>
+            c.json(
+              {
+                data: await save(
+                  c,
+                  c.req.valid('header')['idempotency-key'],
+                  c.req.valid('json'),
+                ),
+              },
+              201,
+            ),
+        )
+        .patch(
+          '/warehouses/:id',
+          describe('inventoryEditWarehouse', 'Edit warehouse', 'edit'),
+          idParam,
+          keyHeader,
+          apiValidator('json', editInput),
+          async (c) =>
+            c.json({
+              data: await save(
+                c,
+                c.req.valid('header')['idempotency-key'],
+                c.req.valid('json'),
+                c.req.valid('param').id,
+              ),
+            }),
+        );
     },
   });
 
