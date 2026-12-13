@@ -23,5 +23,18 @@ export const permissionWorkspaceSelection: PermissionWorkspaceSelection = {
         salesFollowUps: { key: 'sales.followUps' },
       },
     },
+    {
+      type: 'composite',
+      id: 'inventory.portal',
+      actions: ['view', 'create', 'edit'],
+      actionDescriptions: {
+        view: { key: 'inventory.permission.view' },
+        create: { key: 'inventory.permission.create' },
+        edit: { key: 'inventory.permission.edit' },
+      },
+      scopeTitles: {
+        inventorySuppliers: { key: 'inventory.suppliers' },
+      },
+    },
   ],
 };
