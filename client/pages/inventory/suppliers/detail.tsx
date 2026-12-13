@@ -74,7 +74,9 @@ export default function SupplierDetail(): ReactElement {
           setEditing(false);
           await supplier.refetch();
         } else
-          void navigate(`../suppliers/${result.data.id}`, { replace: true });
+          void navigate(`/portals/inventory/suppliers/${result.data.id}`, {
+            replace: true,
+          });
       }
     } catch (failure) {
       setError(
@@ -169,7 +171,7 @@ export default function SupplierDetail(): ReactElement {
                 variant='outline'
                 onClick={() => {
                   if (!id) {
-                    void navigate('../suppliers');
+                    void navigate('/portals/inventory/suppliers');
                     return;
                   }
                   if (supplier.data) {

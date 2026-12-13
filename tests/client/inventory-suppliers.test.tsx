@@ -60,9 +60,18 @@ function show(path: string) {
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path='/suppliers' element={<SuppliersPage />} />
-          <Route path='/suppliers/new' element={<SupplierDetail />} />
-          <Route path='/suppliers/:id' element={<SupplierDetail />} />
+          <Route
+            path='/portals/inventory/suppliers'
+            element={<SuppliersPage />}
+          />
+          <Route
+            path='/portals/inventory/suppliers/new'
+            element={<SupplierDetail />}
+          />
+          <Route
+            path='/portals/inventory/suppliers/:id'
+            element={<SupplierDetail />}
+          />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -91,7 +100,7 @@ it('shows a duplicate code error on the code field', async () => {
       reason: 'INVENTORY_SUPPLIER_CODE_EXISTS',
     }),
   );
-  show('/suppliers/new');
+  show('/portals/inventory/suppliers/new');
   fireEvent.change(screen.getByLabelText('inventory.name'), {
     target: { value: 'Alpha' },
   });
@@ -109,7 +118,7 @@ it('shows a duplicate code error on the code field', async () => {
 });
 
 it('loads suppliers and sends search and status filters', async () => {
-  show('/suppliers');
+  show('/portals/inventory/suppliers');
   expect(await screen.findByText('Alpha')).toBeTruthy();
   fireEvent.change(screen.getByLabelText('inventory.search'), {
     target: { value: 'ABC' },
@@ -129,13 +138,13 @@ it('loads suppliers and sends search and status filters', async () => {
 
 it('shows a read-only detail when edit is not granted', async () => {
   state.actions = ['view'];
-  show('/suppliers/a');
+  show('/portals/inventory/suppliers/a');
   expect(await screen.findByDisplayValue('ABC')).toBeDisabled();
   expect(screen.queryByText('inventory.edit')).toBeNull();
 });
 
 it('creates a supplier and submits edited details', async () => {
-  show('/suppliers/new');
+  show('/portals/inventory/suppliers/new');
   fireEvent.change(screen.getByLabelText('inventory.name'), {
     target: { value: 'Alpha' },
   });
@@ -154,7 +163,7 @@ it('creates a supplier and submits edited details', async () => {
 });
 
 it('edits an existing supplier', async () => {
-  show('/suppliers/a');
+  show('/portals/inventory/suppliers/a');
   fireEvent.click(await screen.findByText('inventory.edit'));
   await screen.findByDisplayValue('ABC');
   fireEvent.change(screen.getByLabelText('inventory.name'), {
@@ -173,7 +182,7 @@ it('edits an existing supplier', async () => {
 
 it('hides the create control without create permission', async () => {
   state.actions = ['view'];
-  show('/suppliers');
+  show('/portals/inventory/suppliers');
   expect(await screen.findByText('Alpha')).toBeTruthy();
   expect(screen.queryByText('inventory.add')).toBeNull();
 });
