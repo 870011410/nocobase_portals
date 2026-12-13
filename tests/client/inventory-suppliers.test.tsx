@@ -166,7 +166,7 @@ it('shows a read-only detail when edit is not granted', async () => {
   expect(screen.queryByText('Edit')).toBeNull();
 });
 
-it('creates a supplier and submits edited details', async () => {
+it('creates a supplier and opens its saved read-only details', async () => {
   await show('/portals/inventory/suppliers/new');
   fireEvent.change(await screen.findByLabelText('Supplier name'), {
     target: { value: 'Alpha' },

@@ -132,7 +132,7 @@ test('enforces supplier scopes, normalizes codes and searches suppliers', async 
     '/authorization/permissionSets',
     write(role),
   );
-  expect(roleResponse.status, await roleResponse.text()).toBe(201);
+  expect(roleResponse.status).toBe(201);
   const account = {
     name: 'Supplier reader',
     username: 'supplierreader',

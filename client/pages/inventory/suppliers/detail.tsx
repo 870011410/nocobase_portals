@@ -4,7 +4,7 @@ import { useCan } from '@nocobase/app-plugin-authorization/client';
 import { usePortalApi } from '@nocobase/app-plugin-multi-portal/client/layout';
 import { useTranslation } from '@nocobase/i18n/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState, type ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { PageContainer } from '#components/page-container';
 import { PageHeader } from '#components/page-header';
@@ -37,7 +37,7 @@ export default function SupplierDetail(): ReactElement {
   }).can;
   const canEdit = useCan({ resource: supplierResource, action: 'edit' }).can;
   const [editing, setEditing] = useState(!id);
-  const [form, setForm] = useState<Form>(empty);
+  const [draft, setDraft] = useState<Form>();
   const [error, setError] = useState('');
   const submission = useSubmission({
     scope: `${session?.user.id}:inventory:supplier:${id ?? 'new'}`,
@@ -48,12 +48,18 @@ export default function SupplierDetail(): ReactElement {
     queryFn: ({ signal }) =>
       api.request<{ data: Supplier }>({ path: `suppliers/${id}`, signal }),
   });
-  useEffect(() => {
-    if (supplier.data) {
-      const { name, code, contact, phone, status } = supplier.data.data;
-      setForm({ name, code, contact, phone, status });
-    }
-  }, [supplier.data]);
+  const record = supplier.data?.data;
+  const form =
+    draft ??
+    (record
+      ? {
+          name: record.name,
+          code: record.code,
+          contact: record.contact,
+          phone: record.phone,
+          status: record.status,
+        }
+      : empty);
   async function save() {
     setError('');
     try {
@@ -67,6 +73,7 @@ export default function SupplierDetail(): ReactElement {
         }),
       );
       if (result) {
+        setDraft(undefined);
         await queryClient.invalidateQueries({
           queryKey: ['inventorySuppliers'],
         });
@@ -131,7 +138,7 @@ export default function SupplierDetail(): ReactElement {
                 value={form[field]}
                 aria-invalid={field === 'code' && error === 'codeExists'}
                 onChange={(event) =>
-                  setForm({ ...form, [field]: event.target.value })
+                  setDraft({ ...form, [field]: event.target.value })
                 }
               />
               {field === 'code' && error === 'codeExists' && (
@@ -148,7 +155,7 @@ export default function SupplierDetail(): ReactElement {
               disabled={!editing || !canWrite || submission.submitting}
               value={form.status}
               onChange={(event) =>
-                setForm({
+                setDraft({
                   ...form,
                   status: event.target.value as Form['status'],
                 })
@@ -176,11 +183,7 @@ export default function SupplierDetail(): ReactElement {
                     void navigate('/portals/inventory/suppliers');
                     return;
                   }
-                  if (supplier.data) {
-                    const { name, code, contact, phone, status } =
-                      supplier.data.data;
-                    setForm({ name, code, contact, phone, status });
-                  }
+                  setDraft(undefined);
                   setError('');
                   setEditing(false);
                 }}
