@@ -48,7 +48,7 @@ export function formatUserCode(userCode: string): string {
 }
 
 /** The status a failed device request means, read from Better Auth's `{ error, error_description }` body. */
-export function deviceErrorStatus(error: unknown): DeviceApprovalStatus {
+function deviceErrorStatus(error: unknown): DeviceApprovalStatus {
   const body =
     typeof error === 'object' && error !== null
       ? (error as Record<string, unknown>)

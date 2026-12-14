@@ -10,10 +10,10 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router';
 
 /** The application's own group holding every system settings route, named like the navigation helpers expect. */
-export const SETTINGS_SHELL_GROUP = 'settings';
+const SETTINGS_SHELL_GROUP = 'settings';
 
 /** The application's own group holding every personal settings route. */
-export const PERSONAL_SETTINGS_SHELL_GROUP = 'personalSettings';
+const PERSONAL_SETTINGS_SHELL_GROUP = 'personalSettings';
 
 interface ShellSpec {
   readonly name: string;
