@@ -2,7 +2,7 @@ import type {
   AppClientRouteContribution,
   AppClientRouteComponentLoader,
 } from '@nocobase/app-client/plugins';
-import { Boxes, Warehouse } from 'lucide-react';
+import { Boxes, Package, Warehouse } from 'lucide-react';
 import { definePortalRoutes } from '@nocobase/app-plugin-multi-portal/client/routes';
 import manifest from '../package.json' with { type: 'json' };
 
@@ -16,6 +16,9 @@ import manifest from '../package.json' with { type: 'json' };
 export default function routes(
   suppliers: AppClientRouteComponentLoader,
   detail: AppClientRouteComponentLoader,
+  batches: AppClientRouteComponentLoader,
+  batchNew: AppClientRouteComponentLoader,
+  batchDetail: AppClientRouteComponentLoader,
 ): AppClientRouteContribution {
   return definePortalRoutes({
     manifest,
@@ -56,6 +59,28 @@ export default function routes(
         group: 'suppliers',
         breadcrumb: { title: 'supplierDetails' },
         componentLoader: detail,
+      },
+      {
+        name: 'batches',
+        path: 'batches',
+        group: 'batches',
+        navigation: { title: 'batches', icon: Package },
+        breadcrumb: { title: 'batches' },
+        componentLoader: batches,
+      },
+      {
+        name: 'batch-new',
+        path: 'batches/new',
+        group: 'batches',
+        breadcrumb: { title: 'newBatch' },
+        componentLoader: batchNew,
+      },
+      {
+        name: 'batch-detail',
+        path: 'batches/:id',
+        group: 'batches',
+        breadcrumb: { title: 'batchDetails' },
+        componentLoader: batchDetail,
       },
     ],
   });

@@ -104,6 +104,9 @@ importers:
       '@nocobase/db-mysql':
         specifier: 0.1.0-beta.8
         version: 0.1.0-beta.8(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1)))(@types/node@24.19.4)(better-sqlite3@13.2.0)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1))
+      '@nocobase/db-sqlite':
+        specifier: 0.1.0-beta.6
+        version: 0.1.0-beta.6(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1)))(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1))
       '@nocobase/i18n':
         specifier: 2.0.0-beta.3
         version: 2.0.0-beta.3(hono@4.13.24)(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2)
@@ -255,9 +258,6 @@ importers:
       '@nocobase/db-postgres':
         specifier: 0.1.0-beta.7
         version: 0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1)))(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1))
-      '@nocobase/db-sqlite':
-        specifier: 0.1.0-beta.6
-        version: 0.1.0-beta.6(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.2.0)(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1)))(mysql2@3.26.2(@types/node@24.19.4))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(supports-color@8.1.1)(tedious@20.4.4(supports-color@8.1.1))
       '@nocobase/deploy-cli':
         specifier: 0.1.0-beta.3
         version: 0.1.0-beta.3(@nocobase/app-cli@1.0.0-beta.46(5ef188c3083a3b9c8beac574d8d8c615))(@nocobase/app-plugin-deployment@0.1.0-beta.12(1626844bbca828ad04f4b38c679f804a))
