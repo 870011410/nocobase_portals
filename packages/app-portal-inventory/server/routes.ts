@@ -17,10 +17,13 @@ import {
 import {
   databaseManagerToken,
   isUniqueConstraintViolation,
+  type FilterBuilder,
 } from '@nocobase/db';
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import manifest from '../package.json' with { type: 'json' };
+import { createBatchRouter } from './batch-routes.js';
+import { warehouseOptionQuery } from './batch-schemas.js';
 import { createSupplierRouter } from './supplier-routes.js';
 import { warehouseAccess } from '../shared/warehouse-access.js';
 import {
@@ -75,6 +78,7 @@ const routes: AppApiRouteContribution<AppPluginApplication> =
     manifest,
     createRouter(app) {
       const supplierRouter = createSupplierRouter(app);
+      const batchRouter = createBatchRouter(app);
       const connection = app.container
         .resolve(databaseManagerToken)
         .connection();
@@ -146,6 +150,7 @@ const routes: AppApiRouteContribution<AppPluginApplication> =
 
       return new Hono<PortalApiEnv>()
         .route('/', supplierRouter)
+        .route('/', batchRouter)
         .get(
           '/warehouses',
           describe('inventoryListWarehouses', 'List warehouses', 'view'),
@@ -163,6 +168,50 @@ const routes: AppApiRouteContribution<AppPluginApplication> =
                 : undefined,
             });
             return c.json({ data: records });
+          },
+        )
+        .get(
+          '/warehouses/options',
+          describe(
+            'inventoryListWarehouseOptions',
+            'List enabled warehouses to choose from',
+            'view',
+          ),
+          apiValidator('query', warehouseOptionQuery),
+          async (c) => {
+            const { search, pageSize, cursor } = c.req.valid('query');
+            const repository = await authorizeWarehouses(c.var.authz, 'view');
+            const rows = (await repository(connection).findMany({
+              filter: (builder: FilterBuilder) =>
+                builder.and([
+                  builder.boolean('enabled').isTrue(),
+                  ...(search
+                    ? [
+                        builder.or([
+                          builder.string('code').includes(search, {
+                            mode: 'insensitive',
+                          }),
+                          builder.string('name').includes(search, {
+                            mode: 'insensitive',
+                          }),
+                        ]),
+                      ]
+                    : []),
+                ]),
+              sort: (sort) => [sort.field('id').asc()],
+              limit: pageSize + 1,
+              ...(cursor
+                ? { cursor: { id: cursor }, direction: 'forward' as const }
+                : {}),
+            })) as Array<{ id: string; code: string; name: string }>;
+            const more = rows.length > pageSize;
+            const data = (more ? rows.slice(0, pageSize) : rows).map(
+              ({ id, code, name }) => ({ id, code, name }),
+            );
+            const nextCursor = more
+              ? (data[data.length - 1]?.id ?? null)
+              : null;
+            return c.json({ data, meta: { nextCursor } });
           },
         )
         .post(
