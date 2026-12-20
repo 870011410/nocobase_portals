@@ -194,7 +194,9 @@ export function createBatchRouter(app: AppPluginApplication): Hono<Env> {
           : undefined,
         sort: (sort) => [sort.field('id').asc()],
         limit: pageSize + 1,
-        ...(cursor ? { cursor: { id: cursor }, direction: 'forward' as const } : {}),
+        ...(cursor
+          ? { cursor: { id: cursor }, direction: 'forward' as const }
+          : {}),
       })) as Array<{ id: string }>;
       const { data, nextCursor } = toPage(rows, pageSize);
       return c.json({ data, meta: { nextCursor } });
@@ -253,14 +255,18 @@ export function createBatchRouter(app: AppPluginApplication): Hono<Env> {
         } catch {
           id = undefined;
         }
-        return c.json({ data: { created: true as const, ...(id ? { id } : {}) } }, 201);
+        return c.json(
+          { data: { created: true as const, ...(id ? { id } : {}) } },
+          201,
+        );
       } catch (error) {
         if (!isUniqueConstraintViolation(error)) throw error;
         throw new ApiError({
           status: 'ALREADY_EXISTS',
           domain: 'portalCenter',
           reason: 'INVENTORY_PRODUCTION_NO_EXISTS',
-          message: 'A production lot with this production number already exists.',
+          message:
+            'A production lot with this production number already exists.',
         });
       }
     },
@@ -303,7 +309,10 @@ export function createBatchRouter(app: AppPluginApplication): Hono<Env> {
             access(connection);
           },
           execute: async (transaction) => {
-            const lots = await candidateProductionLots(c.var.authz, transaction);
+            const lots = await candidateProductionLots(
+              c.var.authz,
+              transaction,
+            );
             const lot = (await lots.findOne({
               filter: { id: productionLotId },
             })) as
@@ -332,7 +341,8 @@ export function createBatchRouter(app: AppPluginApplication): Hono<Env> {
                   status: 'PERMISSION_DENIED',
                   domain: 'portalCenter',
                   reason: 'INVENTORY_PRODUCTION_LOT_OUT_OF_SCOPE',
-                  message: 'This production lot is outside the sources you may build from.',
+                  message:
+                    'This production lot is outside the sources you may build from.',
                 });
               throw new ApiError({
                 status: 'NOT_FOUND',

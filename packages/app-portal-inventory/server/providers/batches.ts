@@ -71,9 +71,10 @@ export const batchUpdateFields = [
   'grossWeightKg',
 ] as const;
 
-export const productionLotsData: DatabasePermissionBuilder = defineDatabasePermission((p) =>
-  p.collection(productionLotCollection).read([...lotFields]),
-);
+export const productionLotsData: DatabasePermissionBuilder =
+  defineDatabasePermission((p) =>
+    p.collection(productionLotCollection).read([...lotFields]),
+  );
 const batchesData: DatabasePermissionBuilder = defineDatabasePermission((p) =>
   p.collection(batchCollection).read([...batchReadFields]),
 );
@@ -137,8 +138,7 @@ function databasePolicies(
   decision: AuthorizationDecision,
 ): Record<string, RepositoryPolicy> | undefined {
   const conditions = decision.conditions as
-    | { database?: Record<string, RepositoryPolicy> }
-    | undefined;
+    { database?: Record<string, RepositoryPolicy> } | undefined;
   return conditions?.database;
 }
 
@@ -166,7 +166,8 @@ export async function authorizeBatches(
   const policy = databasePolicies(decision)?.[batchCollection];
   if (decision.effect === 'deny' || !policy)
     throw new AuthorizationDeniedError(decision);
-  return (connection) => connection.repository(batchCollection).withPolicy(policy);
+  return (connection) =>
+    connection.repository(batchCollection).withPolicy(policy);
 }
 
 /**
@@ -187,7 +188,10 @@ export async function candidateProductionLots(
   const viewPolicy = databasePolicies(view)?.[productionLotCollection];
   if (view.effect === 'deny' || !viewPolicy)
     throw new AuthorizationDeniedError(view);
-  const build = await authz.authorize({ resource: batchAccess, action: 'create' });
+  const build = await authz.authorize({
+    resource: batchAccess,
+    action: 'create',
+  });
   const sourcePolicy = databasePolicies(build)?.[productionLotCollection];
   if (build.effect === 'deny' || !sourcePolicy)
     throw new AuthorizationDeniedError(build);
@@ -196,7 +200,9 @@ export async function candidateProductionLots(
     .withPolicy(viewPolicy);
   const read = sourcePolicy.read;
   if (read === false) throw new AuthorizationDeniedError(build);
-  return read === true ? repository : repository.narrow({ read: { scope: read.scope } });
+  return read === true
+    ? repository
+    : repository.narrow({ read: { scope: read.scope } });
 }
 
 export async function requireProductionLot(

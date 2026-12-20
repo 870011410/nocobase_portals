@@ -156,7 +156,9 @@ beforeEach(() => {
 
 it('lists batches, sends exact filters and links to the detail', async () => {
   await show('/portals/inventory/batches');
-  expect((await screen.findAllByText('BTX20261220000001')).length).toBeGreaterThan(0);
+  expect(
+    (await screen.findAllByText('BTX20261220000001')).length,
+  ).toBeGreaterThan(0);
   expect(screen.getAllByText('View')[0]?.closest('a')).toHaveAttribute(
     'href',
     '/portals/inventory/batches/' + batch.id,
@@ -184,7 +186,9 @@ it('lists batches, sends exact filters and links to the detail', async () => {
 it('hides the create control without create permission', async () => {
   state.actions.batches = ['view'];
   await show('/portals/inventory/batches');
-  expect((await screen.findAllByText('BTX20261220000001')).length).toBeGreaterThan(0);
+  expect(
+    (await screen.findAllByText('BTX20261220000001')).length,
+  ).toBeGreaterThan(0);
   expect(screen.queryByText('New batch')).toBeNull();
 });
 

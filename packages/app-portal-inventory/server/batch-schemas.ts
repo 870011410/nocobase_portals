@@ -161,7 +161,8 @@ export const batchEditInput: z.ZodType<BatchEditInput, RawBatchEdit> =
         const next = value[key];
         if (next === undefined) continue;
         if (next === null || next === '') result[key] = null;
-        else result[key] = key === 'grossWeightKg' ? canonicalDecimal(next) : next;
+        else
+          result[key] = key === 'grossWeightKg' ? canonicalDecimal(next) : next;
       }
       return result;
     });

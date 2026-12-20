@@ -58,7 +58,10 @@ export const batchNoPrefix: string = 'BTX';
 export const batchNoSequenceWidth: number = 6;
 
 /** Compose a batch number from the Shanghai date and the global sequence. */
-export function formatBatchNo(sequence: number, date: Date = new Date()): string {
+export function formatBatchNo(
+  sequence: number,
+  date: Date = new Date(),
+): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Shanghai',
     year: 'numeric',
