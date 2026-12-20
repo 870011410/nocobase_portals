@@ -114,4 +114,27 @@ test('applies warehouse permissions, searches by code and name, and persists ava
     }
   }
   expect((await (await reader.fetch(path)).json()).data).toHaveLength(2);
+  const page = await reader.fetch(path + '?page=2&pageSize=1');
+  expect(page.status).toBe(200);
+  const pageBody = await page.json();
+  expect(pageBody.meta).toEqual({ total: 2, page: 2, pageSize: 1 });
+  expect(pageBody.data).toHaveLength(1);
+  expect(pageBody.data[0]).toMatchObject({
+    status: 'draft',
+    yicangCode: '',
+    wmsEnabled: false,
+    syncToYicang: false,
+    yicangExternalPartner: false,
+    yicangThirdParty: false,
+    createdAt: expect.any(String),
+  });
+  expect(
+    (await (await reader.fetch(path + '?enabled=false')).json()).data,
+  ).toHaveLength(0);
+  expect(
+    (await (await reader.fetch(path + '?q=WH-S')).json()).data,
+  ).toHaveLength(1);
+  expect(
+    (await (await reader.fetch(path + '?status=official')).json()).data,
+  ).toHaveLength(0);
 });

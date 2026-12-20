@@ -8,6 +8,7 @@ import routes from './routes.js';
 import { placePortalActions } from '@nocobase/app-plugin-multi-portal/client/routes';
 import manifest from '../package.json' with { type: 'json' };
 type Pages = {
+  warehouses: AppClientRouteComponentLoader;
   suppliers: AppClientRouteComponentLoader;
   detail: AppClientRouteComponentLoader;
 };
@@ -19,6 +20,7 @@ const plugin: AppClientPluginFactory<Pages> = defineClientPlugin<Pages>({
       { type: 'composite', id: 'inventory.portal' },
     ]),
   ],
-  routes: ({ suppliers, detail }) => routes(suppliers, detail),
+  routes: ({ warehouses, suppliers, detail }) =>
+    routes(warehouses, suppliers, detail),
 });
 export default plugin;

@@ -6,6 +6,7 @@ import {
   dataResponse,
   describeRoute,
   executeIdempotentMutation,
+  listResponse,
   repositoryIdempotencyToken,
   type AppApiRouteContribution,
 } from '@nocobase/app-server/router';
@@ -17,6 +18,7 @@ import {
 import {
   databaseManagerToken,
   isUniqueConstraintViolation,
+  type FilterBuilder,
 } from '@nocobase/db';
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
@@ -29,14 +31,29 @@ import {
 } from './providers/warehouses.js';
 import {
   warehouseFields,
+  warehouseStatuses,
   warehouseView,
   type WarehouseFields,
 } from './warehouse-schemas.js';
 
 const idParam = apiValidator('param', z.object({ id: z.uuid() }));
+const flag = z.enum(['true', 'false']).optional();
 const listQuery = apiValidator(
   'query',
-  z.object({ search: z.string().trim().default('') }),
+  z
+    .object({
+      q: z.string().trim().max(100).optional().default(''),
+      /** Superseded by `q`; kept so an older caller keeps working. */
+      search: z.string().trim().max(100).optional(),
+      status: z.enum(warehouseStatuses).optional(),
+      enabled: flag,
+      wmsEnabled: flag,
+      syncToYicang: flag,
+      yicangThirdParty: flag,
+      page: z.coerce.number().int().min(1).max(100_000).optional().default(1),
+      pageSize: z.coerce.number().int().min(1).max(100).optional().default(20),
+    })
+    .transform((query) => ({ ...query, q: query.q || query.search || '' })),
 );
 const keyHeader = apiValidator(
   'header',
@@ -63,9 +80,8 @@ function describe(
     'x-cli': { action: permission },
     responses: {
       ...apiErrorResponses,
-      [status]: dataResponse(
-        action === 'view' ? z.array(warehouseView) : saved,
-      ),
+      [status]:
+        action === 'view' ? listResponse(warehouseView) : dataResponse(saved),
     },
   });
 }
@@ -127,7 +143,14 @@ const routes: AppApiRouteContribution<AppPluginApplication> =
                 return { id };
               }
               const newId = randomUUID();
-              await records.createOne({ values: { id: newId, ...input } });
+              await records.createOne({
+                values: {
+                  id: newId,
+                  // The list reads the creation time, so a row created here carries it from the start.
+                  createdAt: new Date().toISOString(),
+                  ...input,
+                },
+              });
               return { id: newId };
             },
           });
@@ -152,17 +175,73 @@ const routes: AppApiRouteContribution<AppPluginApplication> =
           listQuery,
           async (c) => {
             const repository = await authorizeWarehouses(c.var.authz, 'view');
-            const { search } = c.req.valid('query');
-            const records = await repository(connection).findMany({
-              filter: search
-                ? (f) =>
-                    f.or([
-                      f.string('code').includes(search),
-                      f.string('name').includes(search),
-                    ])
-                : undefined,
+            const query = c.req.valid('query');
+            const filter = (builder: FilterBuilder) =>
+              builder.and([
+                ...(query.q
+                  ? [
+                      builder.or([
+                        builder.string('code').includes(query.q, {
+                          mode: 'insensitive',
+                        }),
+                        builder.string('name').includes(query.q, {
+                          mode: 'insensitive',
+                        }),
+                        builder.string('yicangCode').includes(query.q, {
+                          mode: 'insensitive',
+                        }),
+                      ]),
+                    ]
+                  : []),
+                ...(query.status
+                  ? [builder.string('status').eq(query.status)]
+                  : []),
+                ...(query.enabled
+                  ? [
+                      query.enabled === 'true'
+                        ? builder.boolean('enabled').isTrue()
+                        : builder.boolean('enabled').isFalse(),
+                    ]
+                  : []),
+                ...(query.wmsEnabled
+                  ? [
+                      query.wmsEnabled === 'true'
+                        ? builder.boolean('wmsEnabled').isTrue()
+                        : builder.boolean('wmsEnabled').isFalse(),
+                    ]
+                  : []),
+                ...(query.syncToYicang
+                  ? [
+                      query.syncToYicang === 'true'
+                        ? builder.boolean('syncToYicang').isTrue()
+                        : builder.boolean('syncToYicang').isFalse(),
+                    ]
+                  : []),
+                ...(query.yicangThirdParty
+                  ? [
+                      query.yicangThirdParty === 'true'
+                        ? builder.boolean('yicangThirdParty').isTrue()
+                        : builder.boolean('yicangThirdParty').isFalse(),
+                    ]
+                  : []),
+              ]);
+            const records = repository(connection);
+            const [data, total] = await Promise.all([
+              records.findMany({
+                filter,
+                sort: (sort) => [
+                  sort.field('createdAt').desc(),
+                  sort.field('id').asc(),
+                ],
+                limit: query.pageSize,
+                offset: (query.page - 1) * query.pageSize,
+              }),
+              records.count({ filter }),
+            ]);
+            return c.json({
+              data,
+              meta: { total, page: query.page, pageSize: query.pageSize },
             });
-            return c.json({ data: records });
           },
         )
         .post(

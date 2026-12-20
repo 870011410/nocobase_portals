@@ -14,6 +14,7 @@ import manifest from '../package.json' with { type: 'json' };
  * roles already hold.
  */
 export default function routes(
+  warehouses: AppClientRouteComponentLoader,
   suppliers: AppClientRouteComponentLoader,
   detail: AppClientRouteComponentLoader,
 ): AppClientRouteContribution {
@@ -33,7 +34,7 @@ export default function routes(
         path: 'warehouses',
         navigation: { title: 'warehouses', icon: Boxes },
         breadcrumb: { title: 'warehouses' },
-        componentLoader: () => import('./pages/warehouses.js'),
+        componentLoader: warehouses,
       },
       {
         name: 'suppliers',

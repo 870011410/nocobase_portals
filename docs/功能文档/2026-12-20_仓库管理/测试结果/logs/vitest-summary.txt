@@ -1,0 +1,23 @@
+2026-12-20 仓库管理 自动化结果摘要
+
+1) pnpm exec vitest run tests/database/inventory-warehouses.test.ts tests/database/inventory-warehouse-seed.test.ts tests/server/inventory-warehouses.test.ts
+   Test Files  3 passed (3)
+   Tests       3 passed (3)
+
+2) pnpm exec vitest run tests/client/inventory-warehouses.test.tsx
+   Test Files  1 passed (1)
+   Tests       4 passed (4)
+
+3) pnpm exec vitest run tests/client/permission-workspace.test.ts tests/client/page-permission-titles.test.ts
+   Test Files  2 passed (2)
+
+4) pnpm typecheck
+   tsc -b tsconfig.json tsconfig.node.json tsconfig.server.json --noEmit --checkers 1
+   通过
+
+5) pnpm -C packages/app-portal-inventory typecheck
+   tsc -p tsconfig.json --noEmit
+   通过
+
+浏览器手工验证：Playwright Chromium，1440×900 与 390×844，
+搜索、单组/组合筛选、分页、占位提示、无结果状态均通过。

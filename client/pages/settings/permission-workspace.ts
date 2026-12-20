@@ -25,6 +25,19 @@ export const permissionWorkspaceSelection: PermissionWorkspaceSelection = {
     },
     {
       type: 'composite',
+      id: 'inventory.warehouses',
+      actions: ['view', 'create', 'edit'],
+      actionDescriptions: {
+        view: { key: 'inventory.warehouses.actionDescriptions.view' },
+        create: { key: 'inventory.warehouses.actionDescriptions.create' },
+        edit: { key: 'inventory.warehouses.actionDescriptions.edit' },
+      },
+      scopeTitles: {
+        inventoryWarehouses: { key: 'inventory.warehouses.title' },
+      },
+    },
+    {
+      type: 'composite',
       id: 'inventory.portal',
       actions: ['view', 'create', 'edit'],
       actionDescriptions: {

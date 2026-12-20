@@ -63,6 +63,7 @@ const clientPlugins: AppClientPlugins = defineClientPlugins([
   foundation(),
   sales({ overview: () => import('./pages/sales/index.js') }),
   inventory({
+    warehouses: () => import('./pages/inventory/warehouses/index.js'),
     suppliers: () => import('./pages/inventory/suppliers/index.js'),
     detail: () => import('./pages/inventory/suppliers/detail.js'),
   }),
