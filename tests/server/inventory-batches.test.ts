@@ -66,30 +66,6 @@ async function prepare(
 
 const access = portalAccess('@nocobase/app-portal-inventory');
 
-async function createAccount(
-  admin: Awaited<ReturnType<typeof signIn>>,
-  role: { key: string; title: string; grants: unknown[] },
-  username: string,
-) {
-  const created = await admin.fetch(
-    '/authorization/permissionSets',
-    write(role),
-  );
-  expect(created.status).toBe(201);
-  const account = {
-    name: username,
-    username,
-    email: username + '@example.test',
-    password: 'Inventory-Batch-User-42!',
-    roleScopes: { app: [role.key] },
-  };
-  expect((await admin.fetch('/users', write(account))).status).toBe(201);
-  return signIn(test.meta?.appTestApp ?? (null as never), {
-    username: account.username,
-    password: account.password,
-  });
-}
-
 test('builds one batch per production lot, replays, and keeps the snapshot', async ({
   testApp,
   app,

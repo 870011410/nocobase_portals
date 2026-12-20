@@ -65,6 +65,9 @@ const clientPlugins: AppClientPlugins = defineClientPlugins([
   inventory({
     suppliers: () => import('./pages/inventory/suppliers/index.js'),
     detail: () => import('./pages/inventory/suppliers/detail.js'),
+    batches: () => import('./pages/inventory/batches/index.js'),
+    batchNew: () => import('./pages/inventory/batches/new.js'),
+    batchDetail: () => import('./pages/inventory/batches/detail.js'),
   }),
 ]);
 

@@ -36,5 +36,32 @@ export const permissionWorkspaceSelection: PermissionWorkspaceSelection = {
         inventorySuppliers: { key: 'inventory.suppliers' },
       },
     },
+    {
+      type: 'composite',
+      id: 'inventory.productionLots',
+      actions: ['view', 'create'],
+      actionDescriptions: {
+        view: { key: 'inventory.productionLots.view' },
+        create: { key: 'inventory.productionLots.create' },
+      },
+      scopeTitles: {
+        inventoryProductionLots: { key: 'inventory.productionLots.title' },
+      },
+    },
+    {
+      type: 'composite',
+      id: 'inventory.batches',
+      actions: ['view', 'create', 'edit'],
+      actionDescriptions: {
+        view: { key: 'inventory.batches.permission.view' },
+        create: { key: 'inventory.batches.permission.create' },
+        edit: { key: 'inventory.batches.permission.edit' },
+      },
+      scopeTitles: {
+        inventoryBatches: { key: 'inventory.batches.title' },
+        inventoryProductionLots: { key: 'inventory.productionLots.title' },
+      },
+      hiddenActionScopes: { create: ['batches'] },
+    },
   ],
 };

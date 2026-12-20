@@ -86,6 +86,9 @@ const locale = (key: string, text: Record<string, string>) => async () => ({
     suppliers: key === 'zh-CN' ? '供应商' : 'Suppliers',
     addSupplier: key === 'zh-CN' ? '新增供应商' : 'Add supplier',
     supplierDetails: key === 'zh-CN' ? '供应商详情' : 'Supplier details',
+    batches: key === 'zh-CN' ? '批次管理' : 'Batches',
+    newBatch: key === 'zh-CN' ? '新建批次' : 'New batch',
+    batchDetails: key === 'zh-CN' ? '批次详情' : 'Batch details',
   },
 });
 const locales: LocaleLoaders = {
