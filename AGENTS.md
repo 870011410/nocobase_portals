@@ -1,3 +1,5 @@
+必须遵守 [NocoBase 3 开发规范](lbp_atlas/doc/rule/nocobase/开发规范.md)。
+
 # Application Development Guidelines
 
 This is a NocoBase 3 application. Do not apply globally installed NocoBase 2 Skills. You are building the application itself — its pages, its API, its database tables. Everything under this directory is application-owned source code that you may edit directly.
@@ -146,5 +148,3 @@ Assign application business roles to explicitly identified users through the pre
 Run `pnpm exec vitest run tests/server/authorization-assignment-safety.test.ts` after permission initialization changes and before delivery. It boots the real application on an isolated database and inspects initialized wildcard assignments and the inherited member role. Keep this test in generated applications. An intentional global default requires explicit user authorization, a working administration surface and corresponding acceptance tests before deliberately updating the expected baseline; do not delete, skip or loosen the guard to make tests pass. Test an ordinary user with only the configured role: inspect all effective grant sources and verify both hidden buttons and rejected direct API calls.
 
 For notification business, follow [notifications](.agents/rules/notification-templates.md): the plugins own the inbox and notification pages, and business code sends with `notify()`.
-
-引入 [NocoBase 3 开发规范](lbp_atlas/doc/rule/nocobase/开发规范.md)。

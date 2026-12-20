@@ -1,0 +1,3 @@
+[submodule "lbp_atlas"]
+	path = lbp_atlas
+	url = git@hub.eastwestec.cn:LBP/lbp_atlas.git
