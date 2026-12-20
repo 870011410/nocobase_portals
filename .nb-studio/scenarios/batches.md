@@ -30,6 +30,11 @@ function: 批次管理
     "expected": "页面指出具体字段的错误，整单不保存，重新打开仍显示上次成功保存的内容。"
   },
   {
+    "key": "batches-maintain-with-unavailable-warehouse",
+    "title": "批次引用的仓库停用或无权查看时维护其他信息",
+    "expected": "仍可保存 FNSKU 等其余六项，重新打开显示新值，要货仓库显示为已停用或不可用。"
+  },
+  {
     "key": "batches-permission-and-source-scope",
     "title": "不同权限的用户建批与查看批次",
     "expected": "建批候选只列出自己可建批的来源；越权提交被拒绝；没有批次查看权的人看不到批号与采购信息。",

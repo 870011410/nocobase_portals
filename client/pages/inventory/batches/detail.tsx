@@ -19,6 +19,7 @@ import {
   type Page,
   type WarehouseOption,
 } from './model.js';
+import { UnsavedChangesQuestion } from './unsaved.js';
 
 const pageSize = 20;
 
@@ -92,6 +93,8 @@ export default function BatchDetail(): ReactElement {
   const batch = useQuery({
     queryKey: ['inventoryBatch', session?.user.id, id],
     enabled: Boolean(id && canView),
+    // One quick retry for a blip; after that the page offers Retry itself.
+    retry: 1,
     queryFn: ({ signal }) =>
       api.request<{ data: Batch }>({ path: `batches/${id}`, signal }),
   });
@@ -136,17 +139,29 @@ export default function BatchDetail(): ReactElement {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!form || !id) return;
+    if (!form || !id || !record) return;
     setError('');
     setFieldErrors({});
-    const values: Record<string, string | null> = {
-      warehouseId: form.warehouseId || null,
-    };
-    for (const field of maintenanceFields)
-      values[field] = form[field].trim() === '' ? null : form[field].trim();
+    // Send only what changed: an untouched warehouse reference keeps the value
+    // the batch already holds, even when it is disabled or hidden from this person.
+    const before = draftOf(record);
+    const values: Record<string, string | null> = {};
+    for (const field of maintenanceFields) {
+      const next = form[field].trim() === '' ? null : form[field].trim();
+      const previous = before[field].trim() === '' ? null : before[field];
+      if (next !== previous) values[field] = next;
+    }
+    const nextWarehouse = form.warehouseId || null;
+    const previousWarehouse = before.warehouseId || null;
+    if (nextWarehouse !== previousWarehouse) values.warehouseId = nextWarehouse;
+    if (Object.keys(values).length === 0) {
+      setDraft(undefined);
+      setEditing(false);
+      return;
+    }
     try {
       await submission.run(
-        { version: record?.version ?? 1, ...values },
+        { version: record.version, ...values },
         (key, signal, snapshot) =>
           api.request({
             path: `batches/${id}`,
@@ -186,8 +201,17 @@ export default function BatchDetail(): ReactElement {
   }
 
   const readOnly = !editing;
+  const dirty = Boolean(
+    editing &&
+    draft &&
+    record &&
+    (Object.keys(draftOf(record)) as Array<keyof Draft>).some(
+      (field) => draft[field] !== draftOf(record)[field],
+    ),
+  );
   return (
     <PageContainer>
+      <UnsavedChangesQuestion dirty={dirty} />
       <PageHeader
         title={record?.batchNo ?? t('inventory.batches.detailTitle')}
         description={t('inventory.batches.detailDescription')}
@@ -206,9 +230,19 @@ export default function BatchDetail(): ReactElement {
         <p role='status'>{t('inventory.batches.loading')}</p>
       )}
       {canView && batch.isError && (
-        <p role='alert' className='text-destructive'>
-          {t('inventory.batches.loadError')}
-        </p>
+        <div
+          role='alert'
+          className='flex flex-wrap items-center gap-3 text-destructive'
+        >
+          <p>{t('inventory.batches.loadError')}</p>
+          <Button
+            type='button'
+            variant='outline'
+            onClick={() => void batch.refetch()}
+          >
+            {t('inventory.batches.retry')}
+          </Button>
+        </div>
       )}
       {canView && record && (
         <>

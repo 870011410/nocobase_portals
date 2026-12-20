@@ -168,7 +168,12 @@ test('builds one batch per production lot, replays, and keeps the snapshot', asy
     write({ productionLotId: lotId }),
   );
   expect(duplicate.status).toBe(409);
-  expect((await duplicate.json()).error.reason).toBe('INVENTORY_BATCH_EXISTS');
+  const duplicateBody = await duplicate.json();
+  expect(duplicateBody.error.reason).toBe('INVENTORY_BATCH_EXISTS');
+  // The refusal names the existing batch for someone who may open it.
+  expect(duplicateBody.error.metadata).toEqual({
+    batch: { id: data.batch.id, batchNo: data.batch.batchNo },
+  });
 
   for (const query of [
     '?batchNo=' + encodeURIComponent(data.batch.batchNo),
@@ -350,22 +355,18 @@ test('candidates need both the view scope and the build scope', async ({
   await prepare(app);
   const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
   const lots = '/portals/inventory/productionLots';
-  const first = await admin.fetch(
-    lots,
-    write({ ...lotInput, productionNo: 'PB-C' }),
-  );
-  expect(first.status).toBe(201);
-  const firstId = (await first.json()).data.id as string;
-  const second = await admin.fetch(
-    lots,
-    write({
-      ...lotInput,
-      productionNo: 'PB-D',
-      lineNo: '010',
-      supplierShortName: '乙厂',
-    }),
-  );
-  const secondId = (await second.json()).data.id as string;
+  const createLot = async (productionNo: string, lineNo: string) => {
+    const created = await admin.fetch(
+      lots,
+      write({ ...lotInput, productionNo, lineNo }),
+    );
+    expect(created.status).toBe(201);
+    return (await created.json()).data.id as string;
+  };
+  // One source may be read, one may be built from, one may be both.
+  const readableId = await createLot('PB-C', '020');
+  const buildableId = await createLot('PB-D', '010');
+  const bothId = await createLot('PB-C2', '030');
 
   const role = {
     key: 'batch-limited',
@@ -373,13 +374,13 @@ test('candidates need both the view scope and the build scope', async ({
     grants: [
       { resource: access.resource, actions: [{ action: access.action }] },
       productionLotResource.reference().grant({
-        view: { productionLots: selection.records([firstId]) },
+        view: { productionLots: selection.records([readableId, bothId]) },
       }),
       batchResource.reference().grant({
         view: { batches: 'allRecords' },
         create: {
           batches: 'allRecords',
-          productionLots: selection.records([firstId]),
+          productionLots: selection.records([buildableId, bothId]),
         },
       }),
     ],
@@ -400,28 +401,74 @@ test('candidates need both the view scope and the build scope', async ({
     password: account.password,
   });
 
+  // Only the intersection of both scopes is offered.
   const candidates = await limited.fetch(lots);
   expect(candidates.status).toBe(200);
   expect((await candidates.json()).data).toEqual([
-    expect.objectContaining({ id: firstId }),
+    expect.objectContaining({ id: bothId }),
   ]);
 
   // A source the person can read but may not build from is refused.
-  expect(
-    (
-      await limited.fetch(
-        '/portals/inventory/batches',
-        write({ productionLotId: firstId }),
-      )
-    ).status,
-  ).toBe(201);
+  const refused = await limited.fetch(
+    '/portals/inventory/batches',
+    write({ productionLotId: readableId }),
+  );
+  expect(refused.status).toBe(403);
+  expect((await refused.json()).error.reason).toBe(
+    'INVENTORY_PRODUCTION_LOT_OUT_OF_SCOPE',
+  );
 
-  // A source outside the view scope is not disclosed.
+  // A source this person may build from but not read is not disclosed.
   const hidden = await limited.fetch(
     '/portals/inventory/batches',
-    write({ productionLotId: secondId }),
+    write({ productionLotId: buildableId }),
   );
   expect(hidden.status).toBe(404);
+
+  // The shared source builds, and its snapshot stays readable without any
+  // production-lot view: the batch itself carries the purchase trace.
+  const allowed = await limited.fetch(
+    '/portals/inventory/batches',
+    write({ productionLotId: bothId }),
+  );
+  expect(allowed.status).toBe(201);
+  const builtId = (await allowed.json()).data.batch.id as string;
+
+  const snapshotOnly = {
+    key: 'batch-snapshot-reader',
+    title: 'Batch snapshot reader',
+    grants: [
+      { resource: access.resource, actions: [{ action: access.action }] },
+      batchResource.reference().grant({ view: { batches: 'allRecords' } }),
+    ],
+  };
+  expect(
+    (await admin.fetch('/authorization/permissionSets', write(snapshotOnly)))
+      .status,
+  ).toBe(201);
+  const snapshotAccount = {
+    name: 'Batch snapshot reader',
+    username: 'batchsnapshot',
+    email: 'batchsnapshot@example.test',
+    password: 'Inventory-Batch-Snapshot-42!',
+    roleScopes: { app: [snapshotOnly.key] },
+  };
+  expect((await admin.fetch('/users', write(snapshotAccount))).status).toBe(
+    201,
+  );
+  const recorder = await signIn(testApp, {
+    username: snapshotAccount.username,
+    password: snapshotAccount.password,
+  });
+  const detail = await recorder.fetch('/portals/inventory/batches/' + builtId);
+  expect(detail.status).toBe(200);
+  expect((await detail.json()).data).toMatchObject({
+    productionNo: 'PB-C2',
+    purchaseNo: lotInput.purchaseNo,
+    lineNo: '030',
+    sku: lotInput.sku,
+    quantity: lotInput.quantity,
+  });
 
   // Without the batch view action the list itself is refused.
   const reader = {
@@ -498,4 +545,131 @@ test('serializes concurrent builds and never repeats a batch number', async ({
     '/portals/inventory/batches?productionLotId=' + thirdId,
   );
   expect((await found.json()).data).toHaveLength(1);
+});
+
+test('saves other values while the stored warehouse is disabled or hidden', async ({
+  testApp,
+  app,
+}) => {
+  await prepare(app);
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const lots = '/portals/inventory/productionLots';
+  const created = await admin.fetch(
+    lots,
+    write({ ...lotInput, productionNo: 'PB-W1', lineNo: '070' }),
+  );
+  expect(created.status).toBe(201);
+  const lotId = (await created.json()).data.id as string;
+  const built = await admin.fetch(
+    '/portals/inventory/batches',
+    write({ productionLotId: lotId }),
+  );
+  expect(built.status).toBe(201);
+  const batchId = (await built.json()).data.batch.id as string;
+
+  const createWarehouse = async (code: string) => {
+    const response = await admin.fetch(
+      '/portals/inventory/warehouses',
+      write({ code, name: code, address: 'A', manager: 'M' }),
+    );
+    expect(response.status).toBe(201);
+    return (await response.json()).data.id as string;
+  };
+  const storedWarehouseId = await createWarehouse('WH-W1');
+  const otherWarehouseId = await createWarehouse('WH-W2');
+  const assigned = await admin.fetch('/portals/inventory/batches/' + batchId, {
+    ...write({ version: 1, warehouseId: storedWarehouseId }),
+    method: 'PATCH',
+  });
+  expect(assigned.status).toBe(200);
+  expect(
+    (
+      await admin.fetch('/portals/inventory/warehouses/' + storedWarehouseId, {
+        ...write({ enabled: false }),
+        method: 'PATCH',
+      })
+    ).status,
+  ).toBe(200);
+
+  // A maintainer without warehouse access keeps the reference it cannot see.
+  const role = {
+    key: 'batch-maintainer',
+    title: 'Batch maintainer',
+    grants: [
+      { resource: access.resource, actions: [{ action: access.action }] },
+      batchResource.reference().grant({
+        view: { batches: 'allRecords' },
+        edit: { batches: 'allRecords' },
+      }),
+    ],
+  };
+  expect(
+    (await admin.fetch('/authorization/permissionSets', write(role))).status,
+  ).toBe(201);
+  const account = {
+    name: 'Batch maintainer',
+    username: 'batchmaintainer',
+    email: 'batchmaintainer@example.test',
+    password: 'Inventory-Batch-Maintainer-42!',
+    roleScopes: { app: [role.key] },
+  };
+  expect((await admin.fetch('/users', write(account))).status).toBe(201);
+  const maintainer = await signIn(testApp, {
+    username: account.username,
+    password: account.password,
+  });
+
+  // Sending the unchanged reference back must not need warehouse access.
+  const hiddenReference = await maintainer.fetch(
+    '/portals/inventory/batches/' + batchId,
+    {
+      ...write({
+        version: 2,
+        fnsku: 'FN-HIDDEN',
+        warehouseId: storedWarehouseId,
+      }),
+      method: 'PATCH',
+    },
+  );
+  expect(hiddenReference.status).toBe(200);
+  const hiddenDetail = await maintainer.fetch(
+    '/portals/inventory/batches/' + batchId,
+  );
+  expect(hiddenDetail.status).toBe(200);
+  expect((await hiddenDetail.json()).data).toMatchObject({
+    fnsku: 'FN-HIDDEN',
+    warehouseId: storedWarehouseId,
+    warehouse: null,
+  });
+
+  // The same reference, disabled since, is still shown as unavailable to a viewer.
+  const disabledReference = await admin.fetch(
+    '/portals/inventory/batches/' + batchId,
+    {
+      ...write({
+        version: 3,
+        fbaId: 'FB-DISABLED',
+        warehouseId: storedWarehouseId,
+      }),
+      method: 'PATCH',
+    },
+  );
+  expect(disabledReference.status).toBe(200);
+  const adminDetail = await admin.fetch(
+    '/portals/inventory/batches/' + batchId,
+  );
+  expect((await adminDetail.json()).data).toMatchObject({
+    fbaId: 'FB-DISABLED',
+    warehouse: { id: storedWarehouseId, enabled: false },
+  });
+
+  // Choosing another warehouse still needs warehouse access.
+  const changed = await maintainer.fetch(
+    '/portals/inventory/batches/' + batchId,
+    {
+      ...write({ version: 4, warehouseId: otherWarehouseId }),
+      method: 'PATCH',
+    },
+  );
+  expect(changed.status).toBe(403);
 });

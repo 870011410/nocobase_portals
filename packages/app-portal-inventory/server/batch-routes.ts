@@ -125,6 +125,15 @@ async function nextBatchSequence(
   });
 }
 
+function batchNotFound(): ApiError {
+  return new ApiError({
+    status: 'NOT_FOUND',
+    domain: 'portalCenter',
+    reason: 'INVENTORY_BATCH_NOT_FOUND',
+    message: 'The batch is unavailable.',
+  });
+}
+
 /** Split `pageSize + 1` rows into a page and the marker the next page starts after. */
 function toPage<T extends { id: string }>(rows: T[], pageSize: number) {
   const hasMore = rows.length > pageSize;
@@ -148,6 +157,21 @@ export function createBatchRouter(app: AppPluginApplication): Hono<Env> {
         message: 'A signed-in user is required.',
       });
     return principal;
+  }
+
+  /** The batch already built from a production lot, when the viewer may see it. */
+  async function visibleBatchForLot(
+    c: Context<Env>,
+    productionLotId: string,
+  ): Promise<BatchRow | undefined> {
+    try {
+      const access = await authorizeBatches(c.var.authz, 'view');
+      return (await access(connection).findOne({
+        filter: { productionLotId },
+      })) as BatchRow | undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   /** Whether the viewer may see this batch right now; replay and duplicate answers use it. */
@@ -385,11 +409,20 @@ export function createBatchRouter(app: AppPluginApplication): Hono<Env> {
         );
       } catch (error) {
         if (!isUniqueConstraintViolation(error)) throw error;
+        // Name the existing batch only when this person may open it.
+        const existing = await visibleBatchForLot(c, productionLotId);
         throw new ApiError({
           status: 'ALREADY_EXISTS',
           domain: 'portalCenter',
           reason: 'INVENTORY_BATCH_EXISTS',
           message: 'This production number already has a batch.',
+          ...(existing
+            ? {
+                metadata: {
+                  batch: { id: existing.id, batchNo: existing.batchNo },
+                },
+              }
+            : {}),
         });
       }
     },
@@ -445,15 +478,7 @@ export function createBatchRouter(app: AppPluginApplication): Hono<Env> {
       const record = (await access(connection).findOne({
         filter: { id },
       })) as BatchRow | undefined;
-      if (!record) {
-        await requireBatch(access(connection), id);
-        throw new ApiError({
-          status: 'NOT_FOUND',
-          domain: 'portalCenter',
-          reason: 'INVENTORY_BATCH_NOT_FOUND',
-          message: 'The batch is unavailable.',
-        });
-      }
+      if (!record) throw batchNotFound();
       const warehouseId = record.warehouseId;
       let warehouse: {
         id: string;
@@ -520,14 +545,29 @@ export function createBatchRouter(app: AppPluginApplication): Hono<Env> {
         },
         execute: async (transaction) => {
           const repository = access(transaction);
-          await requireBatch(repository, id);
-          if (input.warehouseId) {
-            // A new warehouse must be one the person may see and that is still enabled.
+          const current = (await repository.findOne({
+            filter: { id },
+          })) as { warehouseId?: unknown } | undefined;
+          if (!current) throw batchNotFound();
+          const currentWarehouseId =
+            typeof current.warehouseId === 'string'
+              ? current.warehouseId
+              : null;
+          const nextWarehouseId = Object.hasOwn(input, 'warehouseId')
+            ? (input.warehouseId ?? null)
+            : undefined;
+          // Only a new choice is checked: keeping or clearing the stored reference
+          // must not need warehouse access, and a reference disabled since then stays.
+          if (
+            nextWarehouseId !== undefined &&
+            nextWarehouseId !== null &&
+            nextWarehouseId !== currentWarehouseId
+          ) {
             const warehouses = await authorizeWarehouses(c.var.authz, 'view');
-            const found = await warehouses(transaction).findOne({
-              filter: { id: input.warehouseId },
-            });
-            if (!found || !found.enabled)
+            const found = (await warehouses(transaction).findOne({
+              filter: { id: nextWarehouseId },
+            })) as { enabled?: unknown } | undefined;
+            if (!found || found.enabled !== true)
               throw new ApiError({
                 status: 'PERMISSION_DENIED',
                 domain: 'portalCenter',

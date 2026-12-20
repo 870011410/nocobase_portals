@@ -193,6 +193,13 @@ const enUS = {
       versionConflict:
         'Someone changed this batch. Your draft is kept; reload and check the values.',
       saveError: 'Could not save the batch. Check the values and try again.',
+      retry: 'Retry',
+      discardTitle: 'Discard changes?',
+      discardDescription: 'Your changes have not been saved and will be lost.',
+      keepEditing: 'Keep editing',
+      discard: 'Discard',
+      buildWithoutSourceView:
+        'You may build batches but cannot view production numbers, so there is nothing to choose here.',
       permission: {
         view: 'Read batches in the selected scope.',
         create: 'Build batches from production numbers in the selected scope.',

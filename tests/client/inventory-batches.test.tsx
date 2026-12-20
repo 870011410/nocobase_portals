@@ -1,4 +1,9 @@
-import { apiClientToken } from '@nocobase/app-client';
+import {
+  apiClientToken,
+  NavigationGuardContext,
+  type NavigationAttempt,
+  type NavigationGuard,
+} from '@nocobase/app-client';
 import {
   AuthenticationProvider,
   authenticationClientToken,
@@ -38,6 +43,9 @@ const state = {
     lots: ['view', 'create'],
     warehouses: ['view'],
   },
+  warehouseOptions: [] as Array<{ id: string; code: string; name: string }>,
+  detail: {} as Record<string, unknown>,
+  failDetail: false,
   request: vi.fn(),
 };
 
@@ -72,21 +80,40 @@ const batch = {
   warehouse: null,
 };
 
+/** Ask every guard on the page, as the application's navigation boundary does. */
+function attemptNavigation(
+  guards: Set<NavigationGuard>,
+): boolean | Promise<boolean> {
+  const attempt: NavigationAttempt = { action: 'push' };
+  const decisions = [...guards].map((guard) => guard(attempt));
+  const pending = decisions.filter(
+    (decision): decision is Promise<boolean> => typeof decision !== 'boolean',
+  );
+  if (pending.length > 0)
+    return Promise.all(pending).then(() =>
+      decisions.every((decision) => decision === true),
+    );
+  return decisions.every((decision) => decision === true);
+}
+
 async function show(path: string) {
-  return renderWithApp(
-    <AuthenticationProvider>
-      <Routes>
-        <Route path='/portals/inventory/batches' element={<BatchesPage />} />
-        <Route
-          path='/portals/inventory/batches/new'
-          element={<NewBatchPage />}
-        />
-        <Route
-          path='/portals/inventory/batches/:id'
-          element={<BatchDetail />}
-        />
-      </Routes>
-    </AuthenticationProvider>,
+  const guards = new Set<NavigationGuard>();
+  await renderWithApp(
+    <NavigationGuardContext.Provider value={guards}>
+      <AuthenticationProvider>
+        <Routes>
+          <Route path='/portals/inventory/batches' element={<BatchesPage />} />
+          <Route
+            path='/portals/inventory/batches/new'
+            element={<NewBatchPage />}
+          />
+          <Route
+            path='/portals/inventory/batches/:id'
+            element={<BatchDetail />}
+          />
+        </Routes>
+      </AuthenticationProvider>
+    </NavigationGuardContext.Provider>,
     {
       route: path,
       namespace: metadata.name,
@@ -104,6 +131,7 @@ async function show(path: string) {
       },
     },
   );
+  return guards;
 }
 
 beforeEach(() => {
@@ -112,6 +140,9 @@ beforeEach(() => {
     lots: ['view', 'create'],
     warehouses: ['view'],
   };
+  state.warehouseOptions = [];
+  state.detail = {};
+  state.failDetail = false;
   state.request.mockReset();
   state.request.mockImplementation(({ path, method }: ApiCall) => {
     if (path === 'authorization/permissions')
@@ -137,7 +168,7 @@ beforeEach(() => {
     if (path === 'portals/inventory/productionLots')
       return { data: [lot], meta: { nextCursor: null } };
     if (path === 'portals/inventory/warehouses/options')
-      return { data: [], meta: { nextCursor: null } };
+      return { data: state.warehouseOptions, meta: { nextCursor: null } };
     if (method === 'PATCH') return { data: { id: batch.id, version: 2 } };
     if (method === 'POST' && path.endsWith('productionLots'))
       return { data: { created: true, id: lot.id } };
@@ -148,8 +179,20 @@ beforeEach(() => {
           batch: { id: batch.id, batchNo: batch.batchNo },
         },
       };
-    if (path === 'portals/inventory/batches/' + batch.id)
-      return { data: batch };
+    if (path === 'portals/inventory/batches/' + batch.id) {
+      if (state.failDetail)
+        return Response.json(
+          {
+            error: {
+              status: 'NOT_FOUND',
+              reason: 'INVENTORY_BATCH_NOT_FOUND',
+              message: 'Unavailable',
+            },
+          },
+          { status: 404 },
+        );
+      return { data: { ...batch, ...state.detail } };
+    }
     return { data: [batch], meta: { nextCursor: null } };
   });
 });
@@ -235,7 +278,7 @@ it('saves a production number and builds the selected batch', async () => {
   );
 });
 
-it('shows the snapshot and saves the maintenance values with the version', async () => {
+it('shows the snapshot and saves only the maintenance values that changed', async () => {
   await show('/portals/inventory/batches/' + batch.id);
   expect(
     await screen.findByRole('heading', { name: 'BTX20261220000001' }),
@@ -253,14 +296,54 @@ it('shows the snapshot and saves the maintenance values with the version', async
     expect(state.request).toHaveBeenCalledWith(
       expect.objectContaining({
         method: 'PATCH',
-        json: expect.objectContaining({
+        json: {
           version: 1,
           fnsku: 'FN-1',
           unitsPerCarton: '10',
-        }),
+        },
       }),
     ),
   );
+});
+
+it('sends the warehouse only when this edit chooses another one', async () => {
+  const warehouse = { id: 'warehouse-1', code: 'WH-1', name: 'Warehouse 1' };
+  state.detail = {
+    warehouseId: warehouse.id,
+    warehouse: { ...warehouse, enabled: true },
+  };
+  state.warehouseOptions = [warehouse, { id: 'w2', code: 'W2', name: 'W2' }];
+  await show('/portals/inventory/batches/' + batch.id);
+  fireEvent.click(await screen.findByText('Edit'));
+  await screen.findByRole('option', { name: /W2/ });
+  fireEvent.change(await screen.findByLabelText('Requested warehouse'), {
+    target: { value: 'w2' },
+  });
+  fireEvent.change(screen.getByLabelText('FNSKU'), {
+    target: { value: 'FN-2' },
+  });
+  fireEvent.click(screen.getByText('Save'));
+  await waitFor(() =>
+    expect(state.request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: 'PATCH',
+        json: expect.objectContaining({ warehouseId: 'w2' }),
+      }),
+    ),
+  );
+});
+
+it('offers a retry when the batch cannot be read', async () => {
+  state.failDetail = true;
+  await show('/portals/inventory/batches/' + batch.id);
+  expect(
+    await screen.findByText('Could not load batches. Try again.'),
+  ).toBeTruthy();
+  state.failDetail = false;
+  fireEvent.click(screen.getByText('Retry'));
+  expect(
+    await screen.findByRole('heading', { name: 'BTX20261220000001' }),
+  ).toBeTruthy();
 });
 
 it('shows the batch read-only without edit permission', async () => {
@@ -271,4 +354,23 @@ it('shows the batch read-only without edit permission', async () => {
   ).toBeTruthy();
   expect(screen.queryByText('Edit')).toBeNull();
   expect(screen.getByLabelText('FNSKU')).toBeDisabled();
+});
+
+it('asks before leaving the new page with unsaved manual input', async () => {
+  const guards = await show('/portals/inventory/batches/new');
+  fireEvent.click(await screen.findByText('Save a production number by hand'));
+  fireEvent.change(
+    await screen.findByLabelText('Production number', { exact: true }),
+    { target: { value: 'PB-UNSAVED' } },
+  );
+  const decision = attemptNavigation(guards);
+  expect(await screen.findByText('Discard changes?')).toBeTruthy();
+  fireEvent.click(screen.getByText('Keep editing'));
+  await expect(decision).resolves.toBe(false);
+});
+
+it('leaves without a question when nothing was typed', async () => {
+  const guards = await show('/portals/inventory/batches/new');
+  await screen.findByText('Choose a production number');
+  expect(attemptNavigation(guards)).toBe(true);
 });

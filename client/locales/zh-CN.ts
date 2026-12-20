@@ -177,6 +177,13 @@ const zhCN: AppResource = {
       reload: '刷新',
       versionConflict: '批次已被他人修改，草稿已保留，请刷新核对后再保存。',
       saveError: '保存批次失败，请检查内容后重试。',
+      retry: '重试',
+      discardTitle: '放弃未保存的修改？',
+      discardDescription: '这些内容尚未保存，离开后会丢失。',
+      keepEditing: '继续编辑',
+      discard: '放弃修改',
+      buildWithoutSourceView:
+        '你有建批权限，但没有生产批号查看权限，因此这里没有可选的来源。',
       permission: {
         view: '查看所选范围内的批次。',
         create: '用所选范围内的生产批号建批。',

@@ -19,6 +19,7 @@ import {
   type Page,
   type ProductionLot,
 } from './model.js';
+import { UnsavedChangesQuestion } from './unsaved.js';
 import {
   isPositiveDecimal,
   quantityPattern,
@@ -43,6 +44,23 @@ const emptyLot: LotForm = {
   sku: '',
   quantity: '',
 };
+
+/** The batch a duplicate refusal names, when the server could show it to this person. */
+function namedBatch(
+  cause: ApiClientError,
+): { id?: string; batchNo?: string } | undefined {
+  const payload = cause.payload as
+    | {
+        error?: {
+          metadata?: { batch?: { id?: unknown; batchNo?: unknown } };
+        };
+      }
+    | undefined;
+  const batch = payload?.error?.metadata?.batch;
+  return typeof batch?.id === 'string' && typeof batch.batchNo === 'string'
+    ? { id: batch.id, batchNo: batch.batchNo }
+    : undefined;
+}
 
 const lotFields: ReadonlyArray<keyof LotForm> = [
   'productionNo',
@@ -169,6 +187,13 @@ export default function NewBatchPage(): ReactElement {
         cause.reason === 'INVENTORY_BATCH_EXISTS'
       ) {
         setError(t('inventory.batches.duplicate'));
+        // The refusal names the existing batch when this person may open it;
+        // an older answer without it is looked up once more.
+        const named = namedBatch(cause);
+        if (named) {
+          setDuplicate(named);
+          return;
+        }
         try {
           const existing = await api.request<Page<Batch>>({
             path: 'batches',
@@ -254,8 +279,11 @@ export default function NewBatchPage(): ReactElement {
 
   const rows = candidates.data?.data ?? [];
   const next = candidates.data?.meta.nextCursor ?? null;
+  const dirty =
+    manualOpen && lotFields.some((field) => manual[field].trim() !== '');
   return (
     <PageContainer>
+      <UnsavedChangesQuestion dirty={dirty} />
       <PageHeader
         title={t('inventory.batches.new')}
         description={t('inventory.batches.newDescription')}
@@ -401,6 +429,12 @@ export default function NewBatchPage(): ReactElement {
             </section>
           )}
         </section>
+      )}
+
+      {canBuild && !canViewLots && (
+        <p className='text-sm text-muted-foreground'>
+          {t('inventory.batches.buildWithoutSourceView')}
+        </p>
       )}
 
       {canCreateLot && (
