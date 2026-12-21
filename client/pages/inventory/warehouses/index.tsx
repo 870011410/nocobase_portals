@@ -2,6 +2,7 @@ import { useAuthentication } from '@nocobase/app-plugin-authentication/client';
 import { useCan } from '@nocobase/app-plugin-authorization/client';
 import { usePortalApi } from '@nocobase/app-plugin-multi-portal/client/layout';
 import { useTranslation } from '@nocobase/i18n/client';
+import { cn } from 'cn';
 import { useQuery } from '@tanstack/react-query';
 import { PlusIcon } from 'lucide-react';
 import { useMemo, useState, type ReactElement } from 'react';
@@ -133,6 +134,7 @@ function WarehouseList(): ReactElement {
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [hint, setHint] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const query = useMemo(
     () => ({
       search: search.trim() || undefined,
@@ -239,7 +241,10 @@ function WarehouseList(): ReactElement {
         </p>
       )}
       <div className='flex flex-col gap-4 lg:flex-row'>
-        <aside className='shrink-0 lg:w-56' aria-label={t('warehouse.filters')}>
+        <aside
+          className={cn('shrink-0 lg:w-56 lg:block', !filtersOpen && 'hidden')}
+          aria-label={t('warehouse.filters')}
+        >
           <h2 className='mb-2 text-sm font-medium'>{t('warehouse.filters')}</h2>
           <div className='space-y-4'>
             {filterGroups.map((group) => (
@@ -280,6 +285,14 @@ function WarehouseList(): ReactElement {
                 setPage(1);
               }}
             />
+            <Button
+              variant='outline'
+              className='lg:hidden'
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              {t('warehouse.filters')}
+            </Button>
             {(filtered || search) && (
               <Button variant='outline' onClick={clearAll}>
                 {t('warehouse.clear')}
