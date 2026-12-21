@@ -31,7 +31,11 @@
       "types": "./client/routes.ts",
       "import": "./client/routes.ts"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./shared/warehouse-fields": {
+      "types": "./shared/warehouse-fields.ts",
+      "import": "./shared/warehouse-fields.ts"
+    }
   },
   "imports": {
     "#components/*": {
@@ -78,7 +82,11 @@
         "types": "./dist/client/routes.d.ts",
         "import": "./dist/client/routes.js"
       },
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./shared/warehouse-fields": {
+        "types": "./dist/shared/warehouse-fields.d.ts",
+        "import": "./dist/shared/warehouse-fields.js"
+      }
     },
     "imports": {
       "#components/*": "./dist/client/components/*.js",

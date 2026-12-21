@@ -19,12 +19,13 @@ import {
   warehouseAccess,
   warehouseCollection,
 } from '../../shared/warehouse-access.js';
+import { warehouseWriteFields } from '../../shared/warehouse-fields.js';
 
-const fields = ['code', 'name', 'address', 'manager'] as const;
 const warehouses = defineDatabasePermission((p) =>
   p.collection(warehouseCollection).read('*'),
 );
 type WarehouseScope = { warehouses: DataScopeValue };
+
 export const warehouseResource: CompositeResourceBuilder<
   Record<'view' | 'create' | 'edit', WarehouseScope>
 > = defineCompositeResource(warehouseAccess.id, (r) =>
@@ -34,12 +35,30 @@ export const warehouseResource: CompositeResourceBuilder<
     .action('create', (a) =>
       a
         .title('Create')
-        .grant('warehouses', warehouses.create(['id', ...fields])),
+        .grant(
+          'warehouses',
+          warehouses.create([
+            'id',
+            ...warehouseWriteFields,
+            'status',
+            'createdAt',
+            'createdBy',
+            'updatedAt',
+            'updatedBy',
+          ]),
+        ),
     )
     .action('edit', (a) =>
       a
         .title('Edit')
-        .grant('warehouses', warehouses.update([...fields, 'enabled'])),
+        .grant(
+          'warehouses',
+          warehouses.update([
+            ...warehouseWriteFields,
+            'updatedAt',
+            'updatedBy',
+          ]),
+        ),
     ),
 );
 
@@ -55,17 +74,21 @@ export async function authorizeWarehouses(
     connection.repository(warehouseCollection).withPolicy(policy);
 }
 
+export function warehouseNotFound(): ApiError {
+  return new ApiError({
+    status: 'NOT_FOUND',
+    domain: 'portalCenter',
+    reason: 'INVENTORY_WAREHOUSE_NOT_FOUND',
+    message: 'The warehouse is unavailable.',
+  });
+}
+
 export async function requireWarehouse(
   repository: ScopedRepository,
   id: string,
 ): Promise<void> {
   if (!(await repository.findOne({ filter: { id } }))) {
-    throw new ApiError({
-      status: 'NOT_FOUND',
-      domain: 'portalCenter',
-      reason: 'INVENTORY_WAREHOUSE_NOT_FOUND',
-      message: 'The warehouse is unavailable.',
-    });
+    throw warehouseNotFound();
   }
 }
 
