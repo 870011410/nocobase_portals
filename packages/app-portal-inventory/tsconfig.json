@@ -2,10 +2,17 @@
   "extends": "@nocobase/dev-config/tsconfig/server-library.json",
   "compilerOptions": {
     "jsx": "react-jsx",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "customConditions": ["development"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "customConditions": [
+      "development"
+    ],
     "rootDir": ".",
-    "outDir": "dist"
+    "outDir": "dist",
+    "isolatedDeclarations": false
   },
   "include": [
     "package.ts",

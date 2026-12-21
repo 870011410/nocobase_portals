@@ -19,8 +19,8 @@ import {
   warehouseAccess,
   warehouseCollection,
 } from '../../shared/warehouse-access.js';
+import { warehouseWriteFields } from '../../shared/warehouse-fields.js';
 
-const fields = ['code', 'name', 'address', 'manager'] as const;
 const warehouses = defineDatabasePermission((p) =>
   p.collection(warehouseCollection).read('*'),
 );
@@ -34,12 +34,10 @@ export const warehouseResource: CompositeResourceBuilder<
     .action('create', (a) =>
       a
         .title('Create')
-        .grant('warehouses', warehouses.create(['id', ...fields])),
+        .grant('warehouses', warehouses.create(['id', ...warehouseWriteFields])),
     )
     .action('edit', (a) =>
-      a
-        .title('Edit')
-        .grant('warehouses', warehouses.update([...fields, 'enabled'])),
+      a.title('Edit').grant('warehouses', warehouses.update([...warehouseWriteFields])),
     ),
 );
 
