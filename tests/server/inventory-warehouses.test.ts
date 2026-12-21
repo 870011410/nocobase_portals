@@ -70,7 +70,9 @@ test('enforces warehouse permissions, search, filters and persistence', async ({
     .resolve(portalCenterServiceToken)
     .ensureInstalled('@nocobase/app-portal-inventory');
   const path = '/portals/inventory/warehouses';
-  expect((await testApp.request('/portals/inventory/warehouses')).status).toBe(401);
+  expect((await testApp.request('/portals/inventory/warehouses')).status).toBe(
+    401,
+  );
   const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
 
   const north = await admin.fetch(path, write(baseWarehouse));
@@ -159,9 +161,16 @@ test('enforces warehouse permissions, search, filters and persistence', async ({
     password: account.password,
   });
 
-  expect((await reader.fetch(path, write({ ...baseWarehouse, code: 'X-1' }))).status).toBe(403);
   expect(
-    (await reader.fetch(path + '/' + northId, write({ ...baseWarehouse, enabled: false }, 'PATCH'))).status,
+    (await reader.fetch(path, write({ ...baseWarehouse, code: 'X-1' }))).status,
+  ).toBe(403);
+  expect(
+    (
+      await reader.fetch(
+        path + '/' + northId,
+        write({ ...baseWarehouse, enabled: false }, 'PATCH'),
+      )
+    ).status,
   ).toBe(403);
 
   const all = await reader.fetch(path);
@@ -170,9 +179,9 @@ test('enforces warehouse permissions, search, filters and persistence', async ({
   expect(allBody.data).toHaveLength(3);
 
   const bySearch = await reader.fetch(path + '?search=N01');
-  expect((await bySearch.json()).data.map((row: { id: string }) => row.id)).toEqual([
-    northId,
-  ]);
+  expect(
+    (await bySearch.json()).data.map((row: { id: string }) => row.id),
+  ).toEqual([northId]);
   const byWarehouseCode = await reader.fetch(path + '?search=YC-');
   expect((await byWarehouseCode.json()).data).toHaveLength(2);
 
@@ -226,13 +235,11 @@ test('restricts warehouses to the granted data scope', async ({ testApp }) => {
     title: 'Scoped warehouse editor',
     grants: [
       { resource: access.resource, actions: [{ action: access.action }] },
-      warehouseResource
-        .reference()
-        .grant({
-          view: { warehouses: scope },
-          create: { warehouses: scope },
-          edit: { warehouses: scope },
-        }),
+      warehouseResource.reference().grant({
+        view: { warehouses: scope },
+        create: { warehouses: scope },
+        edit: { warehouses: scope },
+      }),
     ],
   };
   expect(
@@ -251,9 +258,9 @@ test('restricts warehouses to the granted data scope', async ({ testApp }) => {
     password: account.password,
   });
   const list = await user.fetch(path);
-  expect(
-    (await list.json()).data.map((row: { id: string }) => row.id),
-  ).toEqual([allowed.id]);
+  expect((await list.json()).data.map((row: { id: string }) => row.id)).toEqual(
+    [allowed.id],
+  );
   expect((await user.fetch(path + '/' + hidden.id)).status).toBe(404);
   expect(
     (
@@ -267,7 +274,10 @@ test('restricts warehouses to the granted data scope', async ({ testApp }) => {
     (
       await user.fetch(
         path + '/' + allowed.id,
-        write({ ...baseWarehouse, code: 'SCOPE-A', name: 'Allowed updated' }, 'PATCH'),
+        write(
+          { ...baseWarehouse, code: 'SCOPE-A', name: 'Allowed updated' },
+          'PATCH',
+        ),
       )
     ).status,
   ).toBe(200);

@@ -80,7 +80,10 @@ async function show(path: string) {
   return renderWithApp(
     <AuthenticationProvider>
       <Routes>
-        <Route path='/portals/inventory/warehouses' element={<WarehousesPage />} />
+        <Route
+          path='/portals/inventory/warehouses'
+          element={<WarehousesPage />}
+        />
         <Route
           path='/portals/inventory/warehouses/new'
           element={<WarehouseDetailPage />}
@@ -240,9 +243,7 @@ it('rejects a duplicate location code without saving', async () => {
 it('blocks saving while a required field is empty', async () => {
   await show('/portals/inventory/warehouses/new');
   fireEvent.click(await screen.findByText('Save'));
-  expect(
-    await screen.findByText('Location name is required.'),
-  ).toBeTruthy();
+  expect(await screen.findByText('Location name is required.')).toBeTruthy();
   expect(
     state.request.mock.calls.some(([call]) => call.method === 'POST'),
   ).toBe(false);

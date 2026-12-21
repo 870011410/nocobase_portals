@@ -6,6 +6,7 @@ import { useTranslation } from '@nocobase/i18n/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRightIcon } from 'lucide-react';
 import { useRef, useState, type ReactElement } from 'react';
+import { flushSync } from 'react-dom';
 import { useNavigate, useParams } from 'react-router';
 import { DiscardScope } from '#components/discard-guard';
 import { PageContainer } from '#components/page-container';
@@ -111,7 +112,8 @@ export default function WarehouseDetailPage(): ReactElement {
         }),
       );
       if (!result) return;
-      setDraft(undefined);
+      // Reset the draft before leaving so the unsaved-changes guard sees a clean form.
+      flushSync(() => setDraft(undefined));
       await queryClient.invalidateQueries({
         queryKey: ['inventoryWarehouses'],
       });
@@ -119,7 +121,6 @@ export default function WarehouseDetailPage(): ReactElement {
         setEditing(false);
         await warehouse.refetch();
       } else {
-        setEditing(false);
         void navigate('/portals/inventory/warehouses/' + result.data.id, {
           replace: true,
         });

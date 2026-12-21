@@ -5,7 +5,10 @@ import { expect } from 'vitest';
 const sources = [
   {
     packageName: 'inventory-warehouse-test',
-    directory: path.resolve(import.meta.dirname, '../../database/main/migrations'),
+    directory: path.resolve(
+      import.meta.dirname,
+      '../../database/main/migrations',
+    ),
   },
 ];
 
