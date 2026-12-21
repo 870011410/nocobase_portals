@@ -587,19 +587,30 @@ export default function WarehousesPage(): ReactElement {
               return (
                 <div className='grid gap-2 rounded-lg border p-4'>
                   <div className='flex items-start justify-between gap-2'>
-                    <div className='grid min-w-0 gap-1'>
-                      <RecordLink
-                        to={{
-                          pathname: `/portals/inventory/warehouses/${warehouse.id}`,
-                          search: location.search,
-                        }}
-                        className='break-words'
-                      >
-                        {warehouse.name}
-                      </RecordLink>
-                      <span className='text-sm text-muted-foreground'>
-                        {warehouse.code}
-                      </span>
+                    <div className='flex min-w-0 items-start gap-2'>
+                      <Checkbox
+                        checked={row.getIsSelected()}
+                        onCheckedChange={(checked) =>
+                          row.toggleSelected(checked === true)
+                        }
+                        aria-label={t('warehouse.columns.selectRow', {
+                          name: warehouse.name || warehouse.code,
+                        })}
+                      />
+                      <div className='grid min-w-0 gap-1'>
+                        <RecordLink
+                          to={{
+                            pathname: `/portals/inventory/warehouses/${warehouse.id}`,
+                            search: location.search,
+                          }}
+                          className='break-words'
+                        >
+                          {warehouse.name}
+                        </RecordLink>
+                        <span className='text-sm text-muted-foreground'>
+                          {warehouse.code}
+                        </span>
+                      </div>
                     </div>
                     <StatusBadge
                       size='sm'

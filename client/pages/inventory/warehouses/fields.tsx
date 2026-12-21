@@ -132,13 +132,13 @@ function WarehouseField({
             }
             onValueChange={(next) => onChange(spec.key, next === 'true')}
           >
-            <Field orientation='horizontal'>
+            <Field orientation='horizontal' className='w-auto'>
               <RadioGroupItem value='true' id={id + '-yes'} />
               <FieldLabel htmlFor={id + '-yes'} className='font-normal'>
                 {t('warehouse.yes')}
               </FieldLabel>
             </Field>
-            <Field orientation='horizontal'>
+            <Field orientation='horizontal' className='w-auto'>
               <RadioGroupItem value='false' id={id + '-no'} />
               <FieldLabel htmlFor={id + '-no'} className='font-normal'>
                 {t('warehouse.no')}
