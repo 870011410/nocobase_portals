@@ -25,6 +25,7 @@ function scannedDirectories(appRoot) {
     // app-client contributes the shared components an application renders; the plugins contribute their own pages.
     if (
       !packageName.startsWith('app-plugin-') &&
+      !packageName.startsWith('app-portal-') &&
       packageName !== 'app-client'
     ) {
       continue;
